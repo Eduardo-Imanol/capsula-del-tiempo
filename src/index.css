@@ -1,0 +1,279 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #2b2118;
+  --ivory: #fbf7ef;
+  --amber: #b8894b;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+
+html {
+  height: 100%;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  background: #f7ecdc;
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden;
+  color: var(--ink);
+  background: #f7ecdc;
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+}
+
+#root {
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+button {
+  font: inherit;
+  touch-action: manipulation;
+}
+
+::selection {
+  background: rgba(229, 193, 88, 0.4);
+  color: #2c1e16;
+}
+
+.shell {
+  width: 100%;
+  max-width: 430px;
+  margin-inline: auto;
+}
+
+.glass {
+  border: 1px solid rgba(243, 217, 139, 0.38);
+  background:
+    linear-gradient(150deg, rgba(255, 251, 242, 0.82) 0%, rgba(250, 235, 212, 0.62) 55%, rgba(244, 222, 194, 0.5) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.66),
+    inset 0 -1px 0 rgba(184, 137, 75, 0.08),
+    0 16px 40px -22px rgba(74, 53, 37, 0.45);
+}
+
+.glass-dark {
+  border: 1px solid rgba(243, 217, 139, 0.26);
+  background:
+    linear-gradient(150deg, rgba(74, 53, 37, 0.52) 0%, rgba(44, 30, 22, 0.46) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.14),
+    0 18px 44px -24px rgba(0, 0, 0, 0.7);
+}
+
+.glass-blur {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-blur {
+    background: rgba(251, 244, 232, 0.97);
+  }
+  .glass-blur-dark {
+    background: rgba(48, 33, 24, 0.96);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-blur {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(251, 244, 232, 0.97);
+  }
+  .glass-blur-dark {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(48, 33, 24, 0.96);
+  }
+}
+
+.text-gold {
+  background: linear-gradient(112deg, #8a5f2b 0%, #c99a4c 22%, #f3d98b 46%, #e5c158 62%, #a97a3f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-gold-light {
+  background: linear-gradient(112deg, #f9ecc4 0%, #f3d98b 38%, #e5c158 62%, #fff3cf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-shadow-soft {
+  text-shadow: 0 2px 24px rgba(74, 53, 37, 0.28);
+}
+
+.hairline-gold {
+  background: linear-gradient(90deg, transparent, rgba(184, 137, 75, 0.55), transparent);
+}
+
+.shimmer-sweep::after {
+  content: "";
+  position: absolute;
+  inset: -30% -60%;
+  background: linear-gradient(
+    100deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 62%
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  animation: shimmer 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translateX(160%) skewX(-18deg);
+  }
+}
+
+@keyframes dustRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.55);
+    opacity: 0;
+  }
+  14% {
+    opacity: var(--o, 0.55);
+  }
+  80% {
+    opacity: var(--o, 0.55);
+  }
+  100% {
+    transform: translate3d(var(--dx, 10px), var(--dy, -110px), 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes bokehDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(var(--bx, 14px), var(--by, -18px), 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes starFall {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--o, 0.7);
+  }
+  82% {
+    opacity: var(--o, 0.7);
+  }
+  100% {
+    transform: translate3d(var(--drift, 30px), 112vh, 0) rotate(200deg);
+    opacity: 0;
+  }
+}
+
+@keyframes softPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+.dust {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 247, 224, 0.95) 0%, rgba(243, 217, 139, 0.6) 45%, rgba(229, 193, 88, 0) 72%);
+  animation-name: dustRise;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.bokeh {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: var(--o, 0.4);
+  background: radial-gradient(
+    circle at 40% 36%,
+    rgba(255, 243, 211, 0.42) 0%,
+    rgba(243, 217, 139, 0.16) 32%,
+    rgba(216, 180, 160, 0.05) 55%,
+    rgba(216, 180, 160, 0) 72%
+  );
+  animation-name: bokehDrift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  will-change: transform;
+}
+
+.falling-star {
+  position: absolute;
+  top: -4%;
+  background: linear-gradient(140deg, rgba(255, 250, 235, 0.95), rgba(229, 193, 88, 0.7));
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  animation-name: starFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.soft-pulse {
+  animation: softPulse 4s ease-in-out infinite;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dust,
+  .bokeh,
+  .falling-star,
+  .soft-pulse,
+  .shimmer-sweep::after {
+    animation: none !important;
+  }
+  .dust {
+    opacity: var(--o, 0.4);
+  }
+  .bokeh {
+    opacity: 0.35;
+  }
+  .falling-star {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
