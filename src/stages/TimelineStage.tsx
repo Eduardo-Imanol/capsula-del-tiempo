@@ -5,6 +5,7 @@ import { ParticleBackground } from "../components/ParticleBackground";
 import { MusicPlayerBar } from "../components/MusicPlayerBar";
 import { GoldDivider } from "../components/Ornaments";
 import { ArrowLeftIcon, SparkleIcon } from "../components/Icons";
+import { armMicrophone } from "../hooks/useBlowDetector";
 
 type TimelineStageProps = {
   onBack: () => void;
@@ -13,6 +14,10 @@ type TimelineStageProps = {
 
 export function TimelineStage({ onBack, onContinue }: TimelineStageProps) {
   const { scrollYProgress } = useScroll();
+  const handleContinue = () => {
+    armMicrophone();
+    onContinue();
+  };
   const progress = useSpring(scrollYProgress, {
     stiffness: 130,
     damping: 28,
@@ -185,7 +190,7 @@ export function TimelineStage({ onBack, onContinue }: TimelineStageProps) {
             <div className="pointer-events-none absolute -inset-3 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(243,217,139,0.36),transparent_70%)]" />
             <motion.button
               type="button"
-              onClick={onContinue}
+              onClick={handleContinue}
               whileTap={{ scale: 0.97 }}
               className="shimmer-sweep relative flex min-h-[54px] w-full items-center justify-center gap-2.5 overflow-hidden rounded-full border border-[#f8e7b2]/40 bg-[linear-gradient(104deg,#4a3525_0%,#5d4230_45%,#3d2b1d_100%)] px-6 text-[11px] font-medium uppercase tracking-[0.16em] text-[#f7e8c6] shadow-[0_20px_44px_-18px_rgba(74,53,37,0.8),inset_0_1px_0_rgba(255,244,214,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b8894b]/70 focus-visible:ring-offset-4 focus-visible:ring-offset-[#f4e4cf]"
             >

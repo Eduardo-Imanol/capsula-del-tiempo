@@ -102,6 +102,8 @@ type MusicActions = {
   start: () => void;
   toggle: () => void;
   toggleMute: () => void;
+  pause: () => void;
+  resume: () => void;
 };
 
 type MusicState = {
@@ -246,6 +248,30 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const pause = useCallback(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    try {
+      player.pauseVideo();
+      setIsPlaying(false);
+    } catch {
+    }
+  }, []);
+
+  const resume = useCallback(() => {
+    const player = playerRef.current;
+    if (!player) {
+      start();
+      return;
+    }
+    try {
+      player.playVideo();
+      setIsPlaying(true);
+    } catch {
+      start();
+    }
+  }, [start]);
+
   useEffect(() => {
     if (!isPlaying) return;
     const id = window.setInterval(() => {
@@ -273,8 +299,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const actions = useMemo<MusicActions>(
-    () => ({ start, toggle, toggleMute }),
-    [start, toggle, toggleMute],
+    () => ({ start, toggle, toggleMute, pause, resume }),
+    [start, toggle, toggleMute, pause, resume],
   );
 
   const state = useMemo<MusicState>(

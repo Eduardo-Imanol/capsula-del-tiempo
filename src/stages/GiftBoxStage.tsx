@@ -3,15 +3,70 @@ import { motion, useReducedMotion } from "framer-motion";
 import giftData from "../config/giftData";
 import { GiftBoxArt } from "../components/GiftBoxArt";
 import { ParticleBackground } from "../components/ParticleBackground";
-import { HeartIcon, SparkleIcon } from "../components/Icons";
+import { HeartIcon, MicIcon, SparkleIcon } from "../components/Icons";
+import { useMicPermission } from "../hooks/useBlowDetector";
 import { useMusicActions } from "../hooks/useMusic";
 import { burstGift } from "../lib/confetti";
 
 export function GiftBoxStage({ onOpen }: { onOpen: () => void }) {
   const { start } = useMusicActions();
+  const { permission, request } = useMicPermission();
   const reduceMotion = useReducedMotion();
   const [opening, setOpening] = useState(false);
   const timeoutRef = useRef<number | null>(null);
+
+  const micLabel =
+    permission === "granted"
+      ? giftData.intro.micReady
+      : permission === "denied"
+        ? giftData.intro.micDenied
+        : permission === "unsupported"
+          ? giftData.intro.micUnsupported
+          : giftData.intro.micTitle;
+
+  const micHint =
+    permission === "granted"
+      ? giftData.intro.micReadyHint
+      : permission === "denied" || permission === "unsupported"
+        ? null
+        : giftData.intro.micBody;
+
+  const showMicButton = permission === "unknown" || permission === "preparing";
+
+  const micCardClassName =
+    "flex w-full items-center gap-2.5 rounded-[18px] border border-[#c9a671]/45 bg-white/40 px-3 py-2 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_24px_-18px_rgba(122,90,56,0.6)] backdrop-blur-sm";
+
+  const micCardContent = (
+    <>
+      <span
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+          permission === "granted"
+            ? "bg-[#c9a671]/25 text-[#7b5626]"
+            : "bg-[#a97a3f]/10 text-[#8a612f]"
+        }`}
+        aria-hidden
+      >
+        {permission === "granted" ? <SparkleIcon size={14} /> : <MicIcon size={15} />}
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="block text-[9px] font-semibold uppercase leading-tight tracking-[0.14em] text-[#5c3f22]">
+          {micLabel}
+        </span>
+        {micHint && (
+          <span className="mt-0.5 block text-[9.5px] leading-snug text-[#6d583f]/85">
+            {micHint}
+          </span>
+        )}
+      </span>
+
+      {showMicButton && (
+        <span className="flex min-h-[32px] shrink-0 items-center justify-center rounded-full border border-[#a97a3f]/35 bg-[#f3e3c6]/70 px-3 text-[8px] font-semibold uppercase tracking-[0.12em] text-[#5c3f22]">
+          {permission === "preparing" ? giftData.intro.micPreparing : giftData.intro.micCta}
+        </span>
+      )}
+    </>
+  );
 
   useEffect(() => {
     return () => {
@@ -111,7 +166,28 @@ export function GiftBoxStage({ onOpen }: { onOpen: () => void }) {
           </div>
         </div>
 
-        <footer className="flex flex-col items-center gap-3">
+        <footer className="flex flex-col items-center gap-2.5">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: opening ? 0 : 1, y: opening ? 8 : 0 }}
+            transition={{ duration: 0.6, delay: 0.22 }}
+            aria-live="polite"
+            className="w-full max-w-[312px]"
+          >
+            {showMicButton ? (
+              <button
+                type="button"
+                onClick={() => void request()}
+                disabled={permission === "preparing"}
+                className={`${micCardClassName} transition-transform active:scale-[0.99] disabled:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8a612f]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4e4cf]`}
+              >
+                {micCardContent}
+              </button>
+            ) : (
+              <div className={micCardClassName}>{micCardContent}</div>
+            )}
+          </motion.div>
+
           <motion.button
             type="button"
             onClick={handleOpen}

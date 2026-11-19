@@ -4,7 +4,8 @@ import giftData from "../config/giftData";
 import { CakeArt } from "../components/CakeArt";
 import { ParticleBackground } from "../components/ParticleBackground";
 import { ArrowLeftIcon, MicIcon, SparkleIcon } from "../components/Icons";
-import { useBlowDetector } from "../hooks/useBlowDetector";
+import { getMicPermission, useBlowDetector } from "../hooks/useBlowDetector";
+import { useMusic } from "../hooks/useMusic";
 import { burstWish, starShower } from "../lib/confetti";
 
 type CandleProps = {
@@ -139,9 +140,15 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
   const blowingRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   const reduceMotion = useReducedMotion();
+  const { pause, resume, isPlaying } = useMusic();
+  const isPlayingRef = useRef(isPlaying);
+  const musicPausedRef = useRef(false);
+  const autoStartedRef = useRef(false);
 
   const allOut = lit.every((value) => !value);
   const candleWidth = candleCount >= 6 ? 32 : 40;
+  const micPermission = getMicPermission();
+  const micBlocked = micPermission === "denied" || micPermission === "unsupported";
 
   useEffect(() => {
     litRef.current = lit;
@@ -150,6 +157,22 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
   useEffect(() => {
     onCompleteRef.current = onComplete;
   }, [onComplete]);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+
+  const pauseMusic = useCallback(() => {
+    if (musicPausedRef.current || !isPlayingRef.current) return;
+    musicPausedRef.current = true;
+    pause();
+  }, [pause]);
+
+  const resumeMusic = useCallback(() => {
+    if (!musicPausedRef.current) return;
+    musicPausedRef.current = false;
+    resume();
+  }, [resume]);
 
   const extinguish = useCallback((index: number) => {
     setLit((current) => {
@@ -182,14 +205,44 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
 
   const { status, start, stop } = useBlowDetector(handleBlow);
 
+  const statusText = allOut
+    ? giftData.cake.wish
+    : status === "calibrating"
+      ? giftData.cake.calibrating
+      : status === "listening"
+        ? giftData.cake.listening
+        : status === "denied" || (status === "idle" && micPermission === "denied")
+          ? giftData.cake.denied
+          : status === "unsupported" || (status === "idle" && micPermission === "unsupported")
+            ? giftData.cake.unsupported
+            : giftData.cake.instruction;
+
+  const beginListening = useCallback(() => {
+    pauseMusic();
+    void start();
+  }, [pauseMusic, start]);
+
+  useEffect(() => {
+    pauseMusic();
+  }, [pauseMusic]);
+
+  useEffect(() => {
+    if (autoStartedRef.current || allOut) return;
+    if (getMicPermission() !== "granted") return;
+    autoStartedRef.current = true;
+    const timer = window.setTimeout(beginListening, 480);
+    return () => window.clearTimeout(timer);
+  }, [allOut, beginListening]);
+
   useEffect(() => {
     if (!allOut || celebratedRef.current) return;
     celebratedRef.current = true;
     stop();
+    resumeMusic();
     void burstWish();
     void starShower();
     completeTimer.current = window.setTimeout(() => onCompleteRef.current(), 1600);
-  }, [allOut, stop]);
+  }, [allOut, stop, resumeMusic]);
 
   useEffect(() => {
     return () => {
@@ -198,17 +251,19 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (!musicPausedRef.current) return;
+      musicPausedRef.current = false;
+      resume();
+    };
+  }, [resume]);
+
   const handleBack = () => {
     stop();
+    resumeMusic();
     onBack();
   };
-
-  const statusCopy =
-    status === "denied"
-      ? giftData.cake.denied
-      : status === "unsupported"
-        ? giftData.cake.unsupported
-        : null;
 
   return (
     <section className="relative isolate flex min-h-[100dvh] flex-col overflow-x-hidden bg-[radial-gradient(125%_85%_at_50%_16%,#6e4c2f_0%,#553b27_34%,#3b291d_66%,#281b13_100%)]">
@@ -253,11 +308,7 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
               <MicIcon size={17} />
             </span>
             <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#fbefd8]">
-              {allOut
-                ? giftData.cake.wish
-                : status === "listening"
-                  ? giftData.cake.listening
-                  : giftData.cake.instruction}
+              {statusText}
             </span>
             {status === "listening" && !allOut && (
               <span className="flex h-4 items-end gap-[2px]" aria-hidden>
@@ -276,10 +327,10 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
             )}
           </div>
 
-          {status === "idle" && !allOut && (
+          {status === "idle" && !allOut && !micBlocked && (
             <motion.button
               type="button"
-              onClick={() => void start()}
+              onClick={beginListening}
               whileTap={reduceMotion ? undefined : { scale: 0.97 }}
               aria-label={giftData.cake.micLabel}
               className="flex min-h-[44px] items-center gap-2 rounded-full border border-[#f3d98b]/45 bg-[#f3d98b]/10 px-5 text-[9.5px] font-medium uppercase tracking-[0.18em] text-[#f7e8c6] shadow-[inset_0_1px_0_rgba(255,244,214,0.18)] transition-colors hover:bg-[#f3d98b]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f3d98b]/60"
@@ -287,12 +338,6 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
               <MicIcon size={14} />
               {giftData.cake.micCta}
             </motion.button>
-          )}
-
-          {statusCopy && (
-            <p className="max-w-[292px] text-center text-[9px] uppercase tracking-[0.2em] text-[#e8d3b0]/65">
-              {statusCopy}
-            </p>
           )}
         </div>
 

@@ -7,7 +7,7 @@ const rand = (index: number, salt: number) => {
   return value - Math.floor(value);
 };
 
-const dust = Array.from({ length: 20 }, (_, index) => {
+const dust = Array.from({ length: 26 }, (_, index) => {
   const size = 2 + rand(index, 1) * 4.5;
   return {
     left: rand(index, 2) * 100,
@@ -28,7 +28,7 @@ const bokeh = [
   { left: -6, top: 71, size: 100, duration: 25, delay: -9, dx: 18, dy: 14, opacity: 0.4 },
 ];
 
-const stars = Array.from({ length: 8 }, (_, index) => ({
+const stars = Array.from({ length: 10 }, (_, index) => ({
   left: rand(index, 21) * 100,
   size: 3 + rand(index, 22) * 3.5,
   duration: 10 + rand(index, 23) * 12,
