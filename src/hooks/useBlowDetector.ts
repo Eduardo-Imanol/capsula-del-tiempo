@@ -3,8 +3,37 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type BlowStatus = "idle" | "calibrating" | "listening" | "denied" | "unsupported";
 export type MicPermission = "unknown" | "preparing" | "granted" | "denied" | "unsupported";
 
+export type BlowMetrics = {
+  calibrated: boolean;
+  rms: number;
+  zcr: number;
+  low: number;
+  air: number;
+  flatness: number;
+  baseRms: number;
+  baseLow: number;
+  baseAir: number;
+  loud: boolean;
+  lowRise: boolean;
+  airRise: boolean;
+  breathy: boolean;
+  unvoiced: boolean;
+  blowing: boolean;
+};
+
+const debugBlow =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("debug") === "blow";
+
+let lastMetrics: BlowMetrics | null = null;
+
+export function getBlowMetrics(): BlowMetrics | null {
+  return lastMetrics;
+}
+
 type Refs = {
   source?: MediaStreamAudioSourceNode;
+  gain?: GainNode;
   analyser?: AnalyserNode;
   raf?: number;
   cancelled: boolean;
@@ -201,6 +230,7 @@ export function useBlowDetector(onBlow: () => void) {
     if (current.raf) cancelAnimationFrame(current.raf);
     try {
       current.analyser?.disconnect();
+      current.gain?.disconnect();
       current.source?.disconnect();
     } catch {
     }
@@ -243,16 +273,20 @@ export function useBlowDetector(onBlow: () => void) {
     }
 
     const source = context.createMediaStreamSource(stream);
+    const gain = context.createGain();
+    gain.gain.value = 2.4;
     const analyser = context.createAnalyser();
     analyser.fftSize = 2048;
     analyser.smoothingTimeConstant = 0.55;
     analyser.minDecibels = -95;
     analyser.maxDecibels = -25;
-    source.connect(analyser);
-    refs.current = { source, analyser, cancelled: false };
+    source.connect(gain);
+    gain.connect(analyser);
+    refs.current = { source, gain, analyser, cancelled: false };
 
     const frequencyData = new Uint8Array(analyser.frequencyBinCount);
-    const timeData = new Uint8Array(analyser.fftSize);
+    const floatFrequencyData = new Float32Array(analyser.frequencyBinCount);
+    const floatTimeData = new Float32Array(analyser.fftSize);
     const binHz = context.sampleRate / analyser.fftSize;
 
     const binIndex = (hz: number) =>
@@ -266,29 +300,36 @@ export function useBlowDetector(onBlow: () => void) {
       return sum / (to - from) / 255;
     };
 
-    const spectralFlatness = () => {
-      const from = binIndex(350);
-      const to = Math.max(from + 1, binIndex(6500));
-      const range = analyser.maxDecibels - analyser.minDecibels;
+    const spectralFlatness = (fromHz: number, toHz: number) => {
+      const from = binIndex(fromHz);
+      const to = Math.max(from + 1, binIndex(toHz));
       let logSum = 0;
       let linearSum = 0;
       let count = 0;
       for (let index = from; index < to; index += 1) {
-        const db = analyser.minDecibels + (frequencyData[index] / 255) * range;
+        const db = Math.max(-100, floatFrequencyData[index]);
         const magnitude = Math.pow(10, db / 20);
-        logSum += Math.log(magnitude + 1e-9);
+        logSum += Math.log(magnitude + 1e-12);
         linearSum += magnitude;
         count += 1;
       }
-      if (count === 0 || linearSum === 0) return 0;
+      if (count === 0 || linearSum <= 0) return 0;
       return Math.exp(logSum / count) / (linearSum / count);
     };
 
-    const calibration: number[] = [];
-    const calibrationFrames = 30;
-    let noiseFloor = 0.02;
+    type CalibrationSample = { rms: number; low: number; air: number };
+    const calibration: CalibrationSample[] = [];
+    const calibrationFrames = 24;
+    const percentile = (values: number[], ratio: number) => {
+      const sorted = [...values].sort((a, b) => a - b);
+      return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * ratio))];
+    };
+    let baseRms = 0.008;
+    let baseLow = 0.02;
+    let baseAir = 0.01;
     let calibrated = false;
-    let candidateSince = 0;
+    let blowTime = 0;
+    let lastFrameAt = 0;
     let lastTrigger = 0;
 
     updateStatus("calibrating");
@@ -297,60 +338,90 @@ export function useBlowDetector(onBlow: () => void) {
       const current = refs.current;
       if (current.cancelled || !current.analyser) return;
 
-      current.analyser.getByteTimeDomainData(timeData);
       current.analyser.getByteFrequencyData(frequencyData);
+      current.analyser.getFloatFrequencyData(floatFrequencyData);
+      current.analyser.getFloatTimeDomainData(floatTimeData);
 
       let sumSquares = 0;
       let crossings = 0;
       let previousSign = 0;
-      for (let index = 0; index < timeData.length; index += 1) {
-        const sample = (timeData[index] - 128) / 128;
+      for (let index = 0; index < floatTimeData.length; index += 1) {
+        const sample = floatTimeData[index];
         sumSquares += sample * sample;
         const sign = sample >= 0 ? 1 : -1;
         if (index > 0 && sign !== previousSign) crossings += 1;
         previousSign = sign;
       }
 
-      const rms = Math.sqrt(sumSquares / timeData.length);
-      const zcr = crossings / timeData.length;
+      const rms = Math.sqrt(sumSquares / floatTimeData.length);
+      const zcr = crossings / floatTimeData.length;
+      const low = bandAverage(100, 500);
+      const air = bandAverage(600, 3000);
+      const flatness = spectralFlatness(500, 3500);
 
-      const low = bandAverage(80, 400);
-      const mid = bandAverage(400, 2000);
-      const high = bandAverage(2000, 8000);
-      const total = low + mid + high + 1e-5;
-      const highRatio = high / total;
-      const flatness = spectralFlatness();
+      const loud = rms > Math.max(0.003, baseRms * 1.15);
+      const lowRise = low > Math.max(0.012, baseLow * 1.12);
+      const airRise = air > Math.max(0.01, baseAir * 1.08);
+      const breathy = flatness > 0.16;
+      const unvoiced = zcr > 0.04;
+      const blowing = calibrated && loud && (lowRise || airRise) && (breathy || unvoiced);
+
+      if (debugBlow) {
+        lastMetrics = {
+          calibrated,
+          rms,
+          zcr,
+          low,
+          air,
+          flatness,
+          baseRms,
+          baseLow,
+          baseAir,
+          loud,
+          lowRise,
+          airRise,
+          breathy,
+          unvoiced,
+          blowing,
+        };
+      }
 
       if (!calibrated) {
-        calibration.push(rms);
+        calibration.push({ rms, low, air });
         if (calibration.length >= calibrationFrames) {
-          calibration.sort((a, b) => a - b);
-          noiseFloor = Math.max(0.008, calibration[Math.floor(calibration.length * 0.2)]);
+          baseRms = Math.min(
+            0.02,
+            Math.max(0.003, percentile(calibration.map((sample) => sample.rms), 0.05)),
+          );
+          baseLow = Math.min(
+            0.08,
+            Math.max(0.008, percentile(calibration.map((sample) => sample.low), 0.05)),
+          );
+          baseAir = Math.min(
+            0.06,
+            Math.max(0.006, percentile(calibration.map((sample) => sample.air), 0.05)),
+          );
           calibrated = true;
           updateStatus("listening");
         }
       } else {
         const now = performance.now();
-        const loud = rms > Math.max(0.025, noiseFloor * 2.5);
-        const noisy = flatness > 0.22;
-        const hissy = highRatio > 0.1;
-        const unvoiced = zcr > 0.13;
-        const blowing = loud && noisy && hissy && unvoiced;
+        const delta = lastFrameAt > 0 ? Math.min(64, now - lastFrameAt) : 16;
+        lastFrameAt = now;
 
-        if (blowing) {
-          if (candidateSince === 0) candidateSince = now;
-          if (now - candidateSince >= 200 && now - lastTrigger > 700) {
-            lastTrigger = now;
-            candidateSince = 0;
-            onBlowRef.current();
-          }
-        } else {
-          candidateSince = 0;
+        if (blowing) blowTime += delta;
+        else blowTime = Math.max(0, blowTime - delta * 1.5);
+
+        if (blowTime >= 80 && now - lastTrigger > 500) {
+          lastTrigger = now;
+          blowTime = 0;
+          onBlowRef.current();
         }
 
         if (!blowing) {
-          if (rms < noiseFloor) noiseFloor = noiseFloor * 0.82 + rms * 0.18;
-          else noiseFloor = noiseFloor * 0.999 + rms * 0.001;
+          baseRms = baseRms * 0.995 + Math.min(rms, baseRms * 2) * 0.005;
+          baseLow = baseLow * 0.995 + Math.min(low, baseLow * 2) * 0.005;
+          baseAir = baseAir * 0.995 + Math.min(air, baseAir * 2) * 0.005;
         }
       }
 
@@ -369,6 +440,7 @@ export function useBlowDetector(onBlow: () => void) {
       if (current.raf) cancelAnimationFrame(current.raf);
       try {
         current.analyser?.disconnect();
+        current.gain?.disconnect();
         current.source?.disconnect();
       } catch {
       }

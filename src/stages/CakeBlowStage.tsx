@@ -4,7 +4,12 @@ import giftData from "../config/giftData";
 import { CakeArt } from "../components/CakeArt";
 import { ParticleBackground } from "../components/ParticleBackground";
 import { ArrowLeftIcon, MicIcon, SparkleIcon } from "../components/Icons";
-import { getMicPermission, useBlowDetector } from "../hooks/useBlowDetector";
+import {
+  getBlowMetrics,
+  getMicPermission,
+  useBlowDetector,
+  type BlowMetrics,
+} from "../hooks/useBlowDetector";
 import { useMusic } from "../hooks/useMusic";
 import { burstWish, starShower } from "../lib/confetti";
 
@@ -125,6 +130,40 @@ function Candle({ index, lit, width, onExtinguish }: CandleProps) {
   );
 }
 
+function BlowDebug() {
+  const [metrics, setMetrics] = useState<BlowMetrics | null>(null);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setMetrics(getBlowMetrics()), 200);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  if (!metrics) return null;
+
+  return (
+    <div className="pointer-events-none fixed bottom-2 left-2 z-50 max-w-[calc(100%-1rem)] rounded-lg bg-black/75 px-2 py-1.5 font-mono text-[9px] leading-tight text-white/90">
+      <div>
+        cal={String(metrics.calibrated)} blow={String(metrics.blowing)}
+      </div>
+      <div>
+        rms={metrics.rms.toFixed(3)} zcr={metrics.zcr.toFixed(3)}
+      </div>
+      <div>
+        low={metrics.low.toFixed(3)} air={metrics.air.toFixed(3)}
+      </div>
+      <div>flat={metrics.flatness.toFixed(3)}</div>
+      <div>
+        baseR={metrics.baseRms.toFixed(3)} baseL={metrics.baseLow.toFixed(3)} baseA=
+        {metrics.baseAir.toFixed(3)}
+      </div>
+      <div>
+        L={String(metrics.loud)} lr={String(metrics.lowRise)} ar={String(metrics.airRise)} b=
+        {String(metrics.breathy)} u={String(metrics.unvoiced)}
+      </div>
+    </div>
+  );
+}
+
 type CakeBlowStageProps = {
   onComplete: () => void;
   onBack: () => void;
@@ -149,6 +188,9 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
   const candleWidth = candleCount >= 6 ? 32 : 40;
   const micPermission = getMicPermission();
   const micBlocked = micPermission === "denied" || micPermission === "unsupported";
+  const showBlowDebug =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("debug") === "blow";
 
   useEffect(() => {
     litRef.current = lit;
@@ -215,7 +257,9 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
           ? giftData.cake.denied
           : status === "unsupported" || (status === "idle" && micPermission === "unsupported")
             ? giftData.cake.unsupported
-            : giftData.cake.instruction;
+            : status === "idle"
+              ? giftData.cake.micIdle
+              : giftData.cake.instruction;
 
   const beginListening = useCallback(() => {
     pauseMusic();
@@ -415,6 +459,8 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
           />
         )}
       </AnimatePresence>
+
+      {showBlowDebug && <BlowDebug />}
     </section>
   );
 }

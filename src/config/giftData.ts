@@ -49,6 +49,7 @@ export type GiftData = {
     title: string;
     subtitle: string;
     instruction: string;
+    micIdle: string;
     micCta: string;
     micLabel: string;
     calibrating: string;
@@ -108,14 +109,14 @@ export const giftData: GiftData = {
     cta: "Toca para abrir",
     hint: "Un pequeño universo hecho de nosotras",
     openLabel: "Abrir la caja de regalo",
-    micTitle: "Activa el micrófono",
-    micBody: "Lo usarás para soplar las velas al final.",
+    micTitle: "Habilita el micrófono",
+    micBody: "Se utilizará más tarde.",
     micCta: "Habilitar",
     micPreparing: "Esperando…",
     micReady: "Micrófono listo",
-    micReadyHint: "Podrás soplar las velas al final.",
-    micDenied: "Sin permiso. Podrás apagar las velas tocándolas.",
-    micUnsupported: "Sin micrófono. Apaga las velas tocándolas.",
+    micReadyHint: "Se utilizará más tarde.",
+    micDenied: "Sin permiso. Podrás continuar sin micrófono.",
+    micUnsupported: "Sin micrófono. Podrás continuar igual.",
   },
 
   timeline: {
@@ -170,10 +171,11 @@ export const giftData: GiftData = {
     title: "Pide un deseo",
     subtitle: "Cierra los ojos. Este instante es solo tuyo.",
     instruction: "Sopla las velas o tócalas",
+    micIdle: "Activa el micrófono para soplar",
     micCta: "Activar micrófono",
     micLabel: "Activar el detector de soplido",
     calibrating: "Ajustando el sonido…",
-    listening: "Te escucho… sopla sostenido",
+    listening: "Te escucho… sopla cerca del micrófono",
     denied: "Sin micrófono. Toca cada vela.",
     unsupported: "Toca cada vela para apagarla.",
     hint: "También puedes tocar cada llama",
