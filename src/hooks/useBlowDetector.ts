@@ -274,7 +274,7 @@ export function useBlowDetector(onBlow: () => void) {
 
     const source = context.createMediaStreamSource(stream);
     const gain = context.createGain();
-    gain.gain.value = 1.6;
+    gain.gain.value = 1.35;
     const analyser = context.createAnalyser();
     analyser.fftSize = 2048;
     analyser.smoothingTimeConstant = 0.55;
@@ -359,12 +359,12 @@ export function useBlowDetector(onBlow: () => void) {
       const air = bandAverage(600, 3000);
       const flatness = spectralFlatness(500, 3500);
 
-      const loud = rms > Math.max(0.005, baseRms * 1.28);
-      const lowRise = low > Math.max(0.017, baseLow * 1.2);
-      const airRise = air > Math.max(0.013, baseAir * 1.14);
-      const breathy = flatness > 0.2;
-      const unvoiced = zcr > 0.06;
-      const blowing = calibrated && loud && (lowRise || airRise) && (breathy || unvoiced);
+      const loud = rms > Math.max(0.0055, baseRms * 1.3);
+      const lowRise = low > Math.max(0.018, baseLow * 1.22);
+      const airRise = air > Math.max(0.014, baseAir * 1.15);
+      const breathy = flatness > 0.22;
+      const unvoiced = zcr > 0.07;
+      const blowing = calibrated && loud && lowRise && airRise && (breathy || unvoiced);
 
       if (debugBlow) {
         lastMetrics = {
@@ -390,16 +390,16 @@ export function useBlowDetector(onBlow: () => void) {
         calibration.push({ rms, low, air });
         if (calibration.length >= calibrationFrames) {
           baseRms = Math.min(
-            0.025,
-            Math.max(0.004, percentile(calibration.map((sample) => sample.rms), 0.15)),
+            0.028,
+            Math.max(0.004, percentile(calibration.map((sample) => sample.rms), 0.1)),
           );
           baseLow = Math.min(
-            0.1,
-            Math.max(0.009, percentile(calibration.map((sample) => sample.low), 0.15)),
+            0.11,
+            Math.max(0.009, percentile(calibration.map((sample) => sample.low), 0.1)),
           );
           baseAir = Math.min(
-            0.08,
-            Math.max(0.007, percentile(calibration.map((sample) => sample.air), 0.15)),
+            0.09,
+            Math.max(0.007, percentile(calibration.map((sample) => sample.air), 0.1)),
           );
           calibrated = true;
           updateStatus("listening");
@@ -412,7 +412,7 @@ export function useBlowDetector(onBlow: () => void) {
         if (blowing) blowTime += delta;
         else blowTime = Math.max(0, blowTime - delta * 1.5);
 
-        if (blowTime >= 110 && now - lastTrigger > 550) {
+        if (blowTime >= 130 && now - lastTrigger > 600) {
           lastTrigger = now;
           blowTime = 0;
           onBlowRef.current();
