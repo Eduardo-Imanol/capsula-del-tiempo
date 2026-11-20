@@ -149,16 +149,16 @@ function BlowDebug() {
         rms={metrics.rms.toFixed(3)} zcr={metrics.zcr.toFixed(3)}
       </div>
       <div>
-        low={metrics.low.toFixed(3)} air={metrics.air.toFixed(3)}
-      </div>
-      <div>flat={metrics.flatness.toFixed(3)}</div>
-      <div>
-        baseR={metrics.baseRms.toFixed(3)} baseL={metrics.baseLow.toFixed(3)} baseA=
-        {metrics.baseAir.toFixed(3)}
+        low={metrics.low.toFixed(3)} mid={metrics.mid.toFixed(3)} high=
+        {metrics.high.toFixed(3)}
       </div>
       <div>
-        L={String(metrics.loud)} lr={String(metrics.lowRise)} ar={String(metrics.airRise)} b=
-        {String(metrics.breathy)} u={String(metrics.unvoiced)}
+        ratio={metrics.highRatio.toFixed(3)} flat={metrics.flatness.toFixed(3)}
+      </div>
+      <div>floor={metrics.noiseFloor.toFixed(3)}</div>
+      <div>
+        L={String(metrics.loud)} n={String(metrics.noisy)} h={String(metrics.hissy)} u=
+        {String(metrics.unvoiced)}
       </div>
     </div>
   );

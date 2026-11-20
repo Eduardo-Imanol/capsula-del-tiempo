@@ -8,15 +8,14 @@ export type BlowMetrics = {
   rms: number;
   zcr: number;
   low: number;
-  air: number;
+  mid: number;
+  high: number;
+  highRatio: number;
   flatness: number;
-  baseRms: number;
-  baseLow: number;
-  baseAir: number;
+  noiseFloor: number;
   loud: boolean;
-  lowRise: boolean;
-  airRise: boolean;
-  breathy: boolean;
+  noisy: boolean;
+  hissy: boolean;
   unvoiced: boolean;
   blowing: boolean;
 };
@@ -45,57 +44,47 @@ const audioConstraints: MediaTrackConstraints = {
   autoGainControl: false,
 };
 
-// Parámetros ajustables del detector de soplido.
+// Parámetros ajustables del detector de soplido (versión original estricta).
 const BLOW_TUNING = {
-  // Ganancia antes del analizador: más alto = detecta soplidos más suaves.
-  gain: 1.35,
+  // Sin ganancia extra: el soplido debe ser claro.
+  gain: 1,
 
-  // Ventana FFT y suavizado: más grande = más resolución, respuesta más lenta.
+  // Ventana FFT y suavizado.
   fftSize: 2048,
   smoothing: 0.55,
   minDb: -95,
   maxDb: -25,
 
   // Calibración del ruido ambiente.
-  calibrationFrames: 24,
-  baselinePercentile: 0.1,
-  baseRmsCap: 0.028,
-  baseRmsMin: 0.004,
-  baseLowCap: 0.11,
-  baseLowMin: 0.009,
-  baseAirCap: 0.09,
-  baseAirMin: 0.007,
+  calibrationFrames: 30,
+  calibrationPercentile: 0.2,
+  noiseFloorMin: 0.008,
+  noiseFloorInitial: 0.02,
 
-  // Umbral de volumen: RMS > max(piso absoluto, base * multiplicador).
-  loudFloor: 0.0055,
-  loudMultiplier: 1.3,
-
-  // Banda grave: debe subir respecto a la base.
-  lowFloor: 0.018,
-  lowMultiplier: 1.22,
-  lowFromHz: 100,
-  lowToHz: 500,
-
-  // Banda de aire: debe subir respecto a la base.
-  airFloor: 0.014,
-  airMultiplier: 1.15,
-  airFromHz: 600,
-  airToHz: 3000,
-
-  // Timbre: planitud espectral y cruces por cero.
+  // Umbrales estrictos: volumen, planitud, agudos y ZCR.
+  loudFloor: 0.025,
+  noiseFloorMultiplier: 2.5,
   flatnessFloor: 0.22,
-  flatnessFromHz: 500,
-  flatnessToHz: 3500,
-  zcrFloor: 0.07,
+  highRatioFloor: 0.1,
+  zcrFloor: 0.13,
 
-  // Tiempo mínimo sostenido y enfriamiento entre disparos.
-  sustainMs: 130,
-  cooldownMs: 600,
+  // Soplido sostenido y enfriamiento entre disparos.
+  sustainMs: 200,
+  cooldownMs: 700,
 
-  // Adaptación de la línea base cuando no se está soplando.
-  noiseAdaptation: 0.005,
-  noiseCapMultiplier: 2,
-  decayMultiplier: 1.5,
+  // Bandas de análisis.
+  lowFromHz: 80,
+  lowToHz: 400,
+  midFromHz: 400,
+  midToHz: 2000,
+  highFromHz: 2000,
+  highToHz: 8000,
+  flatnessFromHz: 350,
+  flatnessToHz: 6500,
+
+  // Adaptación del ruido de fondo.
+  noiseQuietAdaptation: 0.18,
+  noiseLoudAdaptation: 0.001,
 };
 
 const AudioContextClass =
@@ -338,8 +327,7 @@ export function useBlowDetector(onBlow: () => void) {
     refs.current = { source, gain, analyser, cancelled: false };
 
     const frequencyData = new Uint8Array(analyser.frequencyBinCount);
-    const floatFrequencyData = new Float32Array(analyser.frequencyBinCount);
-    const floatTimeData = new Float32Array(analyser.fftSize);
+    const timeData = new Uint8Array(analyser.fftSize);
     const binHz = context.sampleRate / analyser.fftSize;
 
     const binIndex = (hz: number) =>
@@ -353,36 +341,28 @@ export function useBlowDetector(onBlow: () => void) {
       return sum / (to - from) / 255;
     };
 
-    const spectralFlatness = (fromHz: number, toHz: number) => {
-      const from = binIndex(fromHz);
-      const to = Math.max(from + 1, binIndex(toHz));
+    const spectralFlatness = () => {
+      const from = binIndex(BLOW_TUNING.flatnessFromHz);
+      const to = Math.max(from + 1, binIndex(BLOW_TUNING.flatnessToHz));
+      const range = analyser.maxDecibels - analyser.minDecibels;
       let logSum = 0;
       let linearSum = 0;
       let count = 0;
       for (let index = from; index < to; index += 1) {
-        const db = Math.max(-100, floatFrequencyData[index]);
+        const db = analyser.minDecibels + (frequencyData[index] / 255) * range;
         const magnitude = Math.pow(10, db / 20);
-        logSum += Math.log(magnitude + 1e-12);
+        logSum += Math.log(magnitude + 1e-9);
         linearSum += magnitude;
         count += 1;
       }
-      if (count === 0 || linearSum <= 0) return 0;
+      if (count === 0 || linearSum === 0) return 0;
       return Math.exp(logSum / count) / (linearSum / count);
     };
 
-    type CalibrationSample = { rms: number; low: number; air: number };
-    const calibration: CalibrationSample[] = [];
-    const calibrationFrames = BLOW_TUNING.calibrationFrames;
-    const percentile = (values: number[], ratio: number) => {
-      const sorted = [...values].sort((a, b) => a - b);
-      return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * ratio))];
-    };
-    let baseRms = 0.008;
-    let baseLow = 0.02;
-    let baseAir = 0.01;
+    const calibration: number[] = [];
+    let noiseFloor = BLOW_TUNING.noiseFloorInitial;
     let calibrated = false;
-    let blowTime = 0;
-    let lastFrameAt = 0;
+    let candidateSince = 0;
     let lastTrigger = 0;
 
     updateStatus("calibrating");
@@ -391,33 +371,81 @@ export function useBlowDetector(onBlow: () => void) {
       const current = refs.current;
       if (current.cancelled || !current.analyser) return;
 
+      current.analyser.getByteTimeDomainData(timeData);
       current.analyser.getByteFrequencyData(frequencyData);
-      current.analyser.getFloatFrequencyData(floatFrequencyData);
-      current.analyser.getFloatTimeDomainData(floatTimeData);
 
       let sumSquares = 0;
       let crossings = 0;
       let previousSign = 0;
-      for (let index = 0; index < floatTimeData.length; index += 1) {
-        const sample = floatTimeData[index];
+      for (let index = 0; index < timeData.length; index += 1) {
+        const sample = (timeData[index] - 128) / 128;
         sumSquares += sample * sample;
         const sign = sample >= 0 ? 1 : -1;
         if (index > 0 && sign !== previousSign) crossings += 1;
         previousSign = sign;
       }
 
-      const rms = Math.sqrt(sumSquares / floatTimeData.length);
-      const zcr = crossings / floatTimeData.length;
-      const low = bandAverage(BLOW_TUNING.lowFromHz, BLOW_TUNING.lowToHz);
-      const air = bandAverage(BLOW_TUNING.airFromHz, BLOW_TUNING.airToHz);
-      const flatness = spectralFlatness(BLOW_TUNING.flatnessFromHz, BLOW_TUNING.flatnessToHz);
+      const rms = Math.sqrt(sumSquares / timeData.length);
+      const zcr = crossings / timeData.length;
 
-      const loud = rms > Math.max(BLOW_TUNING.loudFloor, baseRms * BLOW_TUNING.loudMultiplier);
-      const lowRise = low > Math.max(BLOW_TUNING.lowFloor, baseLow * BLOW_TUNING.lowMultiplier);
-      const airRise = air > Math.max(BLOW_TUNING.airFloor, baseAir * BLOW_TUNING.airMultiplier);
-      const breathy = flatness > BLOW_TUNING.flatnessFloor;
-      const unvoiced = zcr > BLOW_TUNING.zcrFloor;
-      const blowing = calibrated && loud && lowRise && airRise && (breathy || unvoiced);
+      const low = bandAverage(BLOW_TUNING.lowFromHz, BLOW_TUNING.lowToHz);
+      const mid = bandAverage(BLOW_TUNING.midFromHz, BLOW_TUNING.midToHz);
+      const high = bandAverage(BLOW_TUNING.highFromHz, BLOW_TUNING.highToHz);
+      const total = low + mid + high + 1e-5;
+      const highRatio = high / total;
+      const flatness = spectralFlatness();
+
+      let loud = false;
+      let noisy = false;
+      let hissy = false;
+      let unvoiced = false;
+      let blowing = false;
+
+      if (!calibrated) {
+        calibration.push(rms);
+        if (calibration.length >= BLOW_TUNING.calibrationFrames) {
+          calibration.sort((a, b) => a - b);
+          noiseFloor = Math.max(
+            BLOW_TUNING.noiseFloorMin,
+            calibration[Math.floor(calibration.length * BLOW_TUNING.calibrationPercentile)],
+          );
+          calibrated = true;
+          updateStatus("listening");
+        }
+      } else {
+        const now = performance.now();
+        loud = rms > Math.max(BLOW_TUNING.loudFloor, noiseFloor * BLOW_TUNING.noiseFloorMultiplier);
+        noisy = flatness > BLOW_TUNING.flatnessFloor;
+        hissy = highRatio > BLOW_TUNING.highRatioFloor;
+        unvoiced = zcr > BLOW_TUNING.zcrFloor;
+        blowing = loud && noisy && hissy && unvoiced;
+
+        if (blowing) {
+          if (candidateSince === 0) candidateSince = now;
+          if (
+            now - candidateSince >= BLOW_TUNING.sustainMs &&
+            now - lastTrigger > BLOW_TUNING.cooldownMs
+          ) {
+            lastTrigger = now;
+            candidateSince = 0;
+            onBlowRef.current();
+          }
+        } else {
+          candidateSince = 0;
+        }
+
+        if (!blowing) {
+          if (rms < noiseFloor) {
+            noiseFloor =
+              noiseFloor * (1 - BLOW_TUNING.noiseQuietAdaptation) +
+              rms * BLOW_TUNING.noiseQuietAdaptation;
+          } else {
+            noiseFloor =
+              noiseFloor * (1 - BLOW_TUNING.noiseLoudAdaptation) +
+              rms * BLOW_TUNING.noiseLoudAdaptation;
+          }
+        }
+      }
 
       if (debugBlow) {
         lastMetrics = {
@@ -425,73 +453,17 @@ export function useBlowDetector(onBlow: () => void) {
           rms,
           zcr,
           low,
-          air,
+          mid,
+          high,
+          highRatio,
           flatness,
-          baseRms,
-          baseLow,
-          baseAir,
+          noiseFloor,
           loud,
-          lowRise,
-          airRise,
-          breathy,
+          noisy,
+          hissy,
           unvoiced,
           blowing,
         };
-      }
-
-      if (!calibrated) {
-        calibration.push({ rms, low, air });
-        if (calibration.length >= calibrationFrames) {
-          baseRms = Math.min(
-            BLOW_TUNING.baseRmsCap,
-            Math.max(
-              BLOW_TUNING.baseRmsMin,
-              percentile(calibration.map((sample) => sample.rms), BLOW_TUNING.baselinePercentile),
-            ),
-          );
-          baseLow = Math.min(
-            BLOW_TUNING.baseLowCap,
-            Math.max(
-              BLOW_TUNING.baseLowMin,
-              percentile(calibration.map((sample) => sample.low), BLOW_TUNING.baselinePercentile),
-            ),
-          );
-          baseAir = Math.min(
-            BLOW_TUNING.baseAirCap,
-            Math.max(
-              BLOW_TUNING.baseAirMin,
-              percentile(calibration.map((sample) => sample.air), BLOW_TUNING.baselinePercentile),
-            ),
-          );
-          calibrated = true;
-          updateStatus("listening");
-        }
-      } else {
-        const now = performance.now();
-        const delta = lastFrameAt > 0 ? Math.min(64, now - lastFrameAt) : 16;
-        lastFrameAt = now;
-
-        if (blowing) blowTime += delta;
-        else blowTime = Math.max(0, blowTime - delta * BLOW_TUNING.decayMultiplier);
-
-        if (blowTime >= BLOW_TUNING.sustainMs && now - lastTrigger > BLOW_TUNING.cooldownMs) {
-          lastTrigger = now;
-          blowTime = 0;
-          onBlowRef.current();
-        }
-
-        if (!blowing) {
-          const adaptation = BLOW_TUNING.noiseAdaptation;
-          baseRms =
-            baseRms * (1 - adaptation) +
-            Math.min(rms, baseRms * BLOW_TUNING.noiseCapMultiplier) * adaptation;
-          baseLow =
-            baseLow * (1 - adaptation) +
-            Math.min(low, baseLow * BLOW_TUNING.noiseCapMultiplier) * adaptation;
-          baseAir =
-            baseAir * (1 - adaptation) +
-            Math.min(air, baseAir * BLOW_TUNING.noiseCapMultiplier) * adaptation;
-        }
       }
 
       current.raf = requestAnimationFrame(tick);
