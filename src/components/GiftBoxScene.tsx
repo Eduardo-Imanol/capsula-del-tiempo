@@ -243,7 +243,7 @@ const RING_FRAGMENT = `
   void main() {
     float fade = pow(sin(vUv.x * 3.14159265), 1.5);
     float shimmer = 0.86 + 0.14 * sin(vUv.x * 22.0);
-    float depthFade = smoothstep(5.6, 6.4, vViewZ);
+    float depthFade = smoothstep(3.4, 5.2, vViewZ);
     gl_FragColor = vec4(uColor, fade * shimmer * uOpacity * depthFade);
   }
 `;
@@ -417,7 +417,7 @@ function Bow() {
   }, [geometries, bowMaterial]);
 
   return (
-    <group position={[0, 0.17, 0]} scale={0.92}>
+    <group position={[0, 0.17, 0]} scale={1.18}>
       <mesh geometry={geometries.largeLeft} scale={[1, 0.58, 1]} rotation={[0.08, 0.18, 0.05]}>
         <primitive object={bowMaterial} attach="material" />
       </mesh>
@@ -485,7 +485,7 @@ function GiftBox({
         clearcoatRoughness: 0.42,
         envMapIntensity: 0.25,
         bumpMap: silkBump ?? undefined,
-        bumpScale: 0.16,
+        bumpScale: 0.28,
       }),
     [silkBump],
   );
@@ -641,7 +641,7 @@ function OrbitalRings() {
       new THREE.ShaderMaterial({
         uniforms: {
           uColor: { value: new THREE.Color("#F6D9A8") },
-          uOpacity: { value: 0.42 },
+          uOpacity: { value: 0.8 },
         },
         vertexShader: RING_VERTEX,
         fragmentShader: RING_FRAGMENT,
@@ -665,15 +665,15 @@ function OrbitalRings() {
   return (
     <group position={[0, 0.18, 0]}>
       <mesh ref={first} rotation={[1.25, 0.15, 0.3]}>
-        <torusGeometry args={[2.38, 0.013, 8, 160]} />
+        <torusGeometry args={[2.38, 0.02, 8, 160]} />
         <primitive object={material} attach="material" />
       </mesh>
       <mesh ref={second} rotation={[0.55, 1.05, -0.35]}>
-        <torusGeometry args={[2.62, 0.011, 8, 160]} />
+        <torusGeometry args={[2.62, 0.017, 8, 160]} />
         <primitive object={material} attach="material" />
       </mesh>
       <mesh ref={third} rotation={[1.7, -0.55, 0.95]}>
-        <torusGeometry args={[2.86, 0.009, 8, 160]} />
+        <torusGeometry args={[2.86, 0.015, 8, 160]} />
         <primitive object={material} attach="material" />
       </mesh>
     </group>
@@ -857,9 +857,9 @@ function BokehField() {
         count={10}
         scale={[7, 4.4, 1.4]}
         position={[0, 0.6, -2.5]}
-        size={13}
+        size={7}
         speed={0.12}
-        opacity={0.34}
+        opacity={0.22}
         color="#FFD9A0"
         noise={0.7}
       />
@@ -867,9 +867,9 @@ function BokehField() {
         count={10}
         scale={[6.4, 4.8, 1.2]}
         position={[0, 0.2, -2.2]}
-        size={10}
+        size={6}
         speed={0.1}
-        opacity={0.28}
+        opacity={0.2}
         color="#FFF6E6"
         noise={0.6}
       />
@@ -877,9 +877,9 @@ function BokehField() {
         count={10}
         scale={[7.4, 4.2, 1.6]}
         position={[0, 0.9, -2.8]}
-        size={12}
+        size={6.5}
         speed={0.14}
-        opacity={0.26}
+        opacity={0.2}
         color="#CDBBF0"
         noise={0.8}
       />
@@ -947,7 +947,7 @@ export function GiftBoxScene({ opening, onReady, onFail }: GiftBoxSceneProps) {
       style={{ pointerEvents: "none" }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 0.75;
+        gl.toneMappingExposure = 1.05;
         gl.outputColorSpace = THREE.SRGBColorSpace;
         gl.setClearColor(0x000000, 0);
 
@@ -963,8 +963,8 @@ export function GiftBoxScene({ opening, onReady, onFail }: GiftBoxSceneProps) {
     >
       <AdaptiveDpr pixelated={false} />
       <SceneEnvironment />
-      <ambientLight intensity={0.06} color="#FFF3E2" />
-      <hemisphereLight args={["#FFF5E6", "#B7A7C9", 0.06]} />
+      <ambientLight intensity={0.14} color="#FFF3E2" />
+      <hemisphereLight args={["#FFF5E6", "#B7A7C9", 0.14]} />
       <directionalLight position={[4, 6, 3]} intensity={0.2} color="#FFE8C8" />
       <pointLight
         position={[1.5, 1.3, 2.1]}
@@ -1002,7 +1002,7 @@ export function GiftBoxScene({ opening, onReady, onFail }: GiftBoxSceneProps) {
           count={isMobile ? 160 : 190}
           scale={[2.3, 1.9, 2.3]}
           position={[0, 1.08, 0]}
-          size={3.4}
+          size={4.0}
           speed={0.38}
           opacity={0.9}
           color="#FFE2A8"
@@ -1012,7 +1012,7 @@ export function GiftBoxScene({ opening, onReady, onFail }: GiftBoxSceneProps) {
           count={isMobile ? 140 : 170}
           scale={[3.5, 2.7, 3.5]}
           position={[0, 0.1, 0]}
-          size={1.9}
+          size={2.4}
           speed={0.24}
           opacity={0.8}
           color="#FFEFC8"
