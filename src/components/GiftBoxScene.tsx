@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { AdaptiveDpr, RoundedBox, Sparkles } from "@react-three/drei";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import * as THREE from "three";
 
 type GiftBoxSceneProps = {
@@ -18,7 +20,7 @@ const seededRandom = (seed: number) => {
 };
 
 const makeSilkBump = () => {
-  const size = 256;
+  const size = 512;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -28,47 +30,72 @@ const makeSilkBump = () => {
   const random = seededRandom(2026);
   const center = size / 2;
 
-  context.fillStyle = "#808080";
+  context.fillStyle = "#7c7c7c";
   context.fillRect(0, 0, size, size);
 
-  for (let index = 0; index < 44; index += 1) {
-    const angle = (index / 44) * Math.PI * 2 + (random() - 0.5) * 0.35;
-    const startRadius = size * (0.18 + random() * 0.12);
-    const endRadius = size * (0.46 + random() * 0.12);
+  const sink = context.createRadialGradient(center, center, 0, center, center, size * 0.52);
+  sink.addColorStop(0, "rgba(20,20,20,0.36)");
+  sink.addColorStop(0.34, "rgba(40,40,40,0.2)");
+  sink.addColorStop(0.7, "rgba(120,120,120,0.02)");
+  sink.addColorStop(1, "rgba(150,150,150,0)");
+  context.fillStyle = sink;
+  context.fillRect(0, 0, size, size);
+
+  context.lineCap = "round";
+
+  for (let index = 0; index < 78; index += 1) {
+    const angle = (index / 78) * Math.PI * 2 + (random() - 0.5) * 0.34;
+    const startRadius = size * (0.1 + random() * 0.16);
+    const endRadius = size * (0.44 + random() * 0.16);
     const startX = center + Math.cos(angle) * startRadius;
     const startY = center + Math.sin(angle) * startRadius;
     const endX = center + Math.cos(angle) * endRadius;
     const endY = center + Math.sin(angle) * endRadius;
-    const bend = (random() - 0.5) * 0.28;
+    const bend = (random() - 0.5) * 0.3;
 
-    context.strokeStyle = `rgba(255,255,255,${0.05 + random() * 0.11})`;
-    context.lineWidth = 0.7 + random() * 1.8;
+    context.strokeStyle = `rgba(0,0,0,${0.1 + random() * 0.14})`;
+    context.lineWidth = 2.6 + random() * 6.6;
     context.beginPath();
     context.moveTo(startX, startY);
     context.quadraticCurveTo(
-      center + Math.cos(angle + bend) * size * 0.36,
-      center + Math.sin(angle + bend) * size * 0.36,
+      center + Math.cos(angle + bend) * size * 0.3,
+      center + Math.sin(angle + bend) * size * 0.3,
       endX,
       endY,
     );
     context.stroke();
 
-    context.strokeStyle = `rgba(0,0,0,${0.035 + random() * 0.07})`;
-    context.lineWidth = 0.6 + random() * 1.3;
+    context.strokeStyle = `rgba(255,255,255,${0.18 + random() * 0.22})`;
+    context.lineWidth = 0.9 + random() * 2.1;
     context.beginPath();
-    context.moveTo(startX + Math.cos(angle + 0.12) * 2, startY + Math.sin(angle + 0.12) * 2);
+    context.moveTo(startX + Math.cos(angle + 0.1) * 3, startY + Math.sin(angle + 0.1) * 3);
     context.quadraticCurveTo(
-      center + Math.cos(angle + bend + 0.1) * size * 0.34,
-      center + Math.sin(angle + bend + 0.1) * size * 0.34,
-      endX + Math.cos(angle + 0.1) * 3,
-      endY + Math.sin(angle + 0.1) * 3,
+      center + Math.cos(angle + bend + 0.08) * size * 0.3,
+      center + Math.sin(angle + bend + 0.08) * size * 0.3,
+      endX + Math.cos(angle + 0.1) * 4,
+      endY + Math.sin(angle + 0.1) * 4,
     );
+    context.stroke();
+  }
+
+  for (let ring = 0; ring < 7; ring += 1) {
+    const radius = size * (0.12 + ring * 0.048);
+    context.strokeStyle = `rgba(255,255,255,${0.06 + random() * 0.08})`;
+    context.lineWidth = 1.6 + random() * 2.6;
+    context.beginPath();
+    context.arc(center, center, radius, random() * Math.PI, random() * Math.PI + Math.PI * 1.4);
+    context.stroke();
+
+    context.strokeStyle = `rgba(0,0,0,${0.05 + random() * 0.07})`;
+    context.lineWidth = 1.1 + random() * 2;
+    context.beginPath();
+    context.arc(center, center, radius + 2.5, random() * Math.PI, random() * Math.PI + Math.PI * 1.2);
     context.stroke();
   }
 
   const image = context.getImageData(0, 0, size, size);
   for (let index = 0; index < image.data.length; index += 4) {
-    const noise = (random() - 0.5) * 13;
+    const noise = (random() - 0.5) * 16;
     image.data[index] = Math.max(0, Math.min(255, image.data[index] + noise));
     image.data[index + 1] = image.data[index];
     image.data[index + 2] = image.data[index];
@@ -78,7 +105,7 @@ const makeSilkBump = () => {
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(1, 1);
+  texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;
 };
@@ -96,6 +123,29 @@ const makeSparkTexture = () => {
   gradient.addColorStop(0.28, "rgba(255,226,168,0.95)");
   gradient.addColorStop(0.62, "rgba(255,203,126,0.42)");
   gradient.addColorStop(1, "rgba(255,190,110,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+};
+
+const makeHaloTexture = () => {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+
+  const gradient = context.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gradient.addColorStop(0, "rgba(255,247,228,1)");
+  gradient.addColorStop(0.26, "rgba(255,224,176,0.86)");
+  gradient.addColorStop(0.44, "rgba(249,198,148,0.4)");
+  gradient.addColorStop(0.66, "rgba(236,176,146,0.12)");
+  gradient.addColorStop(0.86, "rgba(236,176,146,0)");
+  gradient.addColorStop(1, "rgba(236,176,146,0)");
   context.fillStyle = gradient;
   context.fillRect(0, 0, size, size);
 
@@ -176,9 +226,12 @@ function SceneEnvironment() {
 
 const RING_VERTEX = `
   varying vec2 vUv;
+  varying float vViewZ;
   void main() {
     vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+    vViewZ = -viewPosition.z;
+    gl_Position = projectionMatrix * viewPosition;
   }
 `;
 
@@ -186,180 +239,218 @@ const RING_FRAGMENT = `
   uniform vec3 uColor;
   uniform float uOpacity;
   varying vec2 vUv;
+  varying float vViewZ;
   void main() {
-    float fade = pow(sin(vUv.x * 3.14159265), 1.7);
-    float shimmer = 0.82 + 0.18 * sin(vUv.x * 40.0);
-    gl_FragColor = vec4(uColor, fade * shimmer * uOpacity);
+    float fade = pow(sin(vUv.x * 3.14159265), 1.5);
+    float shimmer = 0.86 + 0.14 * sin(vUv.x * 22.0);
+    float depthFade = smoothstep(5.6, 6.4, vViewZ);
+    gl_FragColor = vec4(uColor, fade * shimmer * uOpacity * depthFade);
   }
 `;
 
-type RibbonOptions = {
-  points: Array<[number, number, number]>;
-  width: number;
-  closed?: boolean;
-  taper?: number;
-  wave?: number;
-};
+type Point = [number, number, number];
 
-function buildRibbonGeometry({
-  points,
-  width,
-  closed = false,
-  taper = 0,
-  wave = 0,
-}: RibbonOptions): THREE.BufferGeometry {
+function createSilkGeometry(
+  width: number,
+  height: number,
+  depth: number,
+  radius: number,
+  sink: number,
+) {
+  const geometry = new RoundedBoxGeometry(width, height, depth, 8, radius);
+  const position = geometry.attributes.position;
+  const normal = geometry.attributes.normal;
+  const vertex = new THREE.Vector3();
+  const direction = new THREE.Vector3();
+
+  for (let index = 0; index < position.count; index += 1) {
+    vertex.fromBufferAttribute(position, index);
+    direction.fromBufferAttribute(normal, index);
+    const axes = [
+      Math.abs(vertex.x) / (width / 2),
+      Math.abs(vertex.y) / (height / 2),
+      Math.abs(vertex.z) / (depth / 2),
+    ].sort((a, b) => b - a);
+    const faceCenter = THREE.MathUtils.clamp(1 - axes[1], 0, 1);
+    const amount = sink * faceCenter * faceCenter;
+
+    const nx = Math.abs(direction.x);
+    const ny = Math.abs(direction.y);
+    const nz = Math.abs(direction.z);
+    let fold = 0;
+
+    if (Math.max(nx, ny, nz) > 0.78) {
+      let u = 0;
+      let v = 0;
+
+      if (nx >= ny && nx >= nz) {
+        u = vertex.y / (height / 2);
+        v = vertex.z / (depth / 2);
+      } else if (ny >= nx && ny >= nz) {
+        u = vertex.x / (width / 2);
+        v = vertex.z / (depth / 2);
+      } else {
+        u = vertex.x / (width / 2);
+        v = vertex.y / (height / 2);
+      }
+
+      const radial = Math.min(1, Math.sqrt(u * u + v * v));
+      const angle = Math.atan2(v, u);
+      fold = Math.sin(angle * 5 + radial * 1.5) * 0.028 * radial;
+    }
+
+    vertex.addScaledVector(direction, fold - amount);
+    position.setXYZ(index, vertex.x, vertex.y, vertex.z);
+  }
+
+  position.needsUpdate = true;
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function makeTube(points: Point[], radius: number, closed: boolean, segments = 56) {
   const curve = new THREE.CatmullRomCurve3(
     points.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
     closed,
     "catmullrom",
-    0.45,
+    0.5,
   );
-  const segments = 56;
-  const up = new THREE.Vector3(0, 0, 1);
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-
-  for (let index = 0; index <= segments; index += 1) {
-    const t = index / segments;
-    const point = curve.getPointAt(t);
-    const tangent = curve.getTangentAt(t).normalize();
-    const side = new THREE.Vector3().crossVectors(tangent, up);
-    if (side.lengthSq() < 0.00001) side.set(1, 0, 0);
-    side.normalize();
-
-    const halfWidth = (width * (1 - taper * t)) / 2;
-    const lift = Math.sin(t * Math.PI * 3.2) * wave;
-    const left = point.clone().addScaledVector(side, halfWidth);
-    const right = point.clone().addScaledVector(side, -halfWidth);
-    left.y += lift;
-    right.y += lift;
-
-    positions.push(left.x, left.y, left.z, right.x, right.y, right.z);
-    uvs.push(0, t, 1, t);
-
-    const normal = new THREE.Vector3().crossVectors(side, tangent).normalize();
-    normals.push(normal.x, normal.y, normal.z, normal.x, normal.y, normal.z);
-
-    if (index < segments) {
-      const base = index * 2;
-      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setIndex(indices);
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.computeBoundingSphere();
-  return geometry;
-}
-
-function useDisposableGeometry(options: RibbonOptions) {
-  const geometry = useMemo(
-    () => buildRibbonGeometry(options),
-    // The options object is static for each ribbon instance.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return geometry;
+  return new THREE.TubeGeometry(curve, segments, radius, 8, closed);
 }
 
 function Bow() {
   const bowMaterial = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color("#C98A2E"),
-        metalness: 0.2,
-        roughness: 0.45,
-        sheen: 0.35,
-        sheenRoughness: 0.4,
-        sheenColor: new THREE.Color("#F5C878"),
-        emissive: new THREE.Color("#7A4E16"),
-        emissiveIntensity: 0.25,
-        envMapIntensity: 0.5,
+        color: new THREE.Color("#E8C382"),
+        metalness: 0.6,
+        roughness: 0.25,
+        clearcoat: 0.4,
+        clearcoatRoughness: 0.2,
+        emissive: new THREE.Color("#8A5A1E"),
+        emissiveIntensity: 0.28,
+        envMapIntensity: 1.5,
         side: THREE.DoubleSide,
       }),
     [],
   );
 
-  useEffect(() => () => bowMaterial.dispose(), [bowMaterial]);
+  const geometries = useMemo(
+    () => ({
+      largeLeft: makeTube(
+        [
+          [0, 0.02, 0.02],
+          [-0.26, 0.34, 0.08],
+          [-0.66, 0.46, 0.14],
+          [-0.92, 0.2, 0.06],
+          [-0.72, -0.08, 0],
+          [-0.34, -0.08, 0.02],
+        ],
+        0.14,
+        true,
+      ),
+      largeRight: makeTube(
+        [
+          [0, 0.02, 0.02],
+          [0.26, 0.34, 0.08],
+          [0.66, 0.46, 0.14],
+          [0.92, 0.2, 0.06],
+          [0.72, -0.08, 0],
+          [0.34, -0.08, 0.02],
+        ],
+        0.14,
+        true,
+      ),
+      smallLeft: makeTube(
+        [
+          [0, 0.06, -0.06],
+          [-0.15, 0.32, -0.02],
+          [-0.44, 0.42, 0],
+          [-0.6, 0.22, -0.03],
+          [-0.42, 0, -0.06],
+          [-0.16, -0.02, -0.07],
+        ],
+        0.1,
+        true,
+      ),
+      smallRight: makeTube(
+        [
+          [0, 0.06, -0.06],
+          [0.15, 0.32, -0.02],
+          [0.44, 0.42, 0],
+          [0.6, 0.22, -0.03],
+          [0.42, 0, -0.06],
+          [0.16, -0.02, -0.07],
+        ],
+        0.1,
+        true,
+      ),
+      tailLeft: makeTube(
+        [
+          [-0.04, 0, 0.12],
+          [-0.2, -0.35, 0.6],
+          [-0.44, -0.78, 0.96],
+          [-0.56, -1.18, 1.04],
+        ],
+        0.1,
+        false,
+      ),
+      tailRight: makeTube(
+        [
+          [0.04, 0, 0.12],
+          [0.2, -0.35, 0.6],
+          [0.44, -0.78, 0.96],
+          [0.56, -1.18, 1.04],
+        ],
+        0.1,
+        false,
+      ),
+    }),
+    [],
+  );
 
-  const largeLeft = useDisposableGeometry({
-    points: [
-      [0, 0.02, 0],
-      [-0.2, 0.29, 0.06],
-      [-0.52, 0.39, 0.1],
-      [-0.73, 0.2, 0.05],
-      [-0.58, -0.05, 0],
-      [-0.28, -0.07, 0],
-    ],
-    width: 0.22,
-    closed: true,
-    taper: 0.16,
-  });
-
-  const largeRight = useDisposableGeometry({
-    points: [
-      [0, 0.02, 0],
-      [0.2, 0.29, 0.06],
-      [0.52, 0.39, 0.1],
-      [0.73, 0.2, 0.05],
-      [0.58, -0.05, 0],
-      [0.28, -0.07, 0],
-    ],
-    width: 0.22,
-    closed: true,
-    taper: 0.16,
-  });
-
-  const smallLeft = useDisposableGeometry({
-    points: [
-      [0, 0.03, -0.04],
-      [-0.14, 0.22, 0],
-      [-0.36, 0.28, 0.02],
-      [-0.5, 0.13, -0.01],
-      [-0.38, -0.04, -0.03],
-      [-0.18, -0.05, -0.04],
-    ],
-    width: 0.16,
-    closed: true,
-    taper: 0.12,
-  });
-
-  const smallRight = useDisposableGeometry({
-    points: [
-      [0, 0.03, -0.04],
-      [0.14, 0.22, 0],
-      [0.36, 0.28, 0.02],
-      [0.5, 0.13, -0.01],
-      [0.38, -0.04, -0.03],
-      [0.18, -0.05, -0.04],
-    ],
-    width: 0.16,
-    closed: true,
-    taper: 0.12,
-  });
+  useEffect(() => {
+    return () => {
+      Object.values(geometries).forEach((geometry) => geometry.dispose());
+      bowMaterial.dispose();
+    };
+  }, [geometries, bowMaterial]);
 
   return (
-    <group position={[0, 0.2, 0]} scale={[0.85, 0.85, 0.85]}>
-      <mesh geometry={largeLeft} rotation={[0.05, 0.22, 0.08]}>
+    <group position={[0, 0.17, 0]} scale={0.92}>
+      <mesh geometry={geometries.largeLeft} scale={[1, 0.58, 1]} rotation={[0.08, 0.18, 0.05]}>
         <primitive object={bowMaterial} attach="material" />
       </mesh>
-      <mesh geometry={largeRight} rotation={[0.05, -0.22, -0.08]}>
+      <mesh geometry={geometries.largeRight} scale={[1, 0.58, 1]} rotation={[0.08, -0.18, -0.05]}>
         <primitive object={bowMaterial} attach="material" />
       </mesh>
-      <mesh geometry={smallLeft} position={[0, 0.01, -0.01]} rotation={[0.02, 0.3, 0.06]}>
+      <mesh geometry={geometries.smallLeft} scale={[1, 0.68, 1]} rotation={[0.04, 0.26, 0.04]}>
         <primitive object={bowMaterial} attach="material" />
       </mesh>
-      <mesh geometry={smallRight} position={[0, 0.01, -0.01]} rotation={[0.02, -0.3, -0.06]}>
+      <mesh geometry={geometries.smallRight} scale={[1, 0.68, 1]} rotation={[0.04, -0.26, -0.04]}>
         <primitive object={bowMaterial} attach="material" />
       </mesh>
-      <mesh position={[0, 0.025, 0.035]} scale={[1.2, 0.9, 0.85]}>
-        <sphereGeometry args={[0.16, 18, 12]} />
+      <mesh
+        geometry={geometries.tailLeft}
+        scale={[1.25, 1, 0.5]}
+        rotation={[0.12, 0.08, 0.06]}
+      >
+        <primitive object={bowMaterial} attach="material" />
+      </mesh>
+      <mesh
+        geometry={geometries.tailRight}
+        scale={[1.25, 1, 0.5]}
+        rotation={[0.12, -0.08, -0.06]}
+      >
+        <primitive object={bowMaterial} attach="material" />
+      </mesh>
+
+      <mesh position={[0, 0.04, 0.04]} scale={[1.2, 0.95, 0.9]}>
+        <sphereGeometry args={[0.185, 22, 16]} />
+        <primitive object={bowMaterial} attach="material" />
+      </mesh>
+      <mesh position={[0, 0.04, 0.04]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.198, 0.034, 8, 28]} />
         <primitive object={bowMaterial} attach="material" />
       </mesh>
     </group>
@@ -378,8 +469,36 @@ function GiftBox({
   const openLightRef = useRef<THREE.PointLight>(null);
   const progress = useRef(0);
   const silkBump = useMemo(() => makeSilkBump(), []);
+  const bodyGeometry = useMemo(() => createSilkGeometry(2.1, 1.25, 2.1, 0.075, 0.06), []);
+  const lidGeometry = useMemo(() => createSilkGeometry(2.3, 0.32, 2.3, 0.06, 0.035), []);
 
-  useEffect(() => () => silkBump?.dispose(), [silkBump]);
+  const silkMaterial = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color("#F3DEC9"),
+        roughness: 0.32,
+        metalness: 0,
+        sheen: 1,
+        sheenRoughness: 0.25,
+        sheenColor: new THREE.Color("#FFE8C8"),
+        clearcoat: 0.2,
+        clearcoatRoughness: 0.42,
+        envMapIntensity: 0.25,
+        bumpMap: silkBump ?? undefined,
+        bumpScale: 0.16,
+      }),
+    [silkBump],
+  );
+
+  useEffect(
+    () => () => {
+      silkBump?.dispose();
+      silkMaterial.dispose();
+      bodyGeometry.dispose();
+      lidGeometry.dispose();
+    },
+    [silkBump, silkMaterial, bodyGeometry, lidGeometry],
+  );
 
   useFrame((_, delta) => {
     const target = opening ? 1 : 0;
@@ -404,43 +523,33 @@ function GiftBox({
 
   return (
     <group>
-      <RoundedBox args={[2.1, 1.25, 2.1]} radius={0.055} smoothness={3} position={[0, 0, 0]}>
-        <meshPhysicalMaterial
-          color="#DCB998"
-          roughness={0.44}
-          metalness={0}
-          sheen={0.85}
-          sheenRoughness={0.32}
-          sheenColor="#FFE2C0"
-          envMapIntensity={0.5}
-          bumpMap={silkBump ?? undefined}
-          bumpScale={0.018}
-        />
-      </RoundedBox>
+      <mesh geometry={bodyGeometry} position={[0, 0, 0]}>
+        <primitive object={silkMaterial} attach="material" />
+      </mesh>
 
       <mesh position={[0, 0.635, 0]}>
         <boxGeometry args={[2.1, 0.025, 2.1]} />
         <meshBasicMaterial color="#7B5B3F" transparent opacity={0.1} depthWrite={false} />
       </mesh>
 
-      {[1.06, -1.06].map((z) => (
+      {[1.065, -1.065].map((z) => (
         <RoundedBox
           key={`ribbon-z-${z}`}
-          args={[0.31, 1.28, 0.035]}
-          radius={0.012}
-          smoothness={2}
+          args={[0.32, 1.29, 0.07]}
+          radius={0.022}
+          smoothness={3}
           position={[0, 0, z]}
         >
           <primitive object={goldMaterial} attach="material" />
         </RoundedBox>
       ))}
 
-      {[1.06, -1.06].map((x) => (
+      {[1.065, -1.065].map((x) => (
         <RoundedBox
           key={`ribbon-x-${x}`}
-          args={[0.035, 1.28, 0.31]}
-          radius={0.012}
-          smoothness={2}
+          args={[0.07, 1.29, 0.32]}
+          radius={0.022}
+          smoothness={3}
           position={[x, 0, 0]}
         >
           <primitive object={goldMaterial} attach="material" />
@@ -468,44 +577,34 @@ function GiftBox({
       />
 
       <group ref={lidRef} position={[0, 0.78, 0]}>
-        <RoundedBox args={[2.28, 0.3, 2.28]} radius={0.04} smoothness={3}>
-          <meshPhysicalMaterial
-            color="#E3C2A5"
-            roughness={0.42}
-            metalness={0}
-            sheen={0.85}
-            sheenRoughness={0.3}
-            sheenColor="#FFE2C0"
-            envMapIntensity={0.5}
-            bumpMap={silkBump ?? undefined}
-            bumpScale={0.018}
-          />
-        </RoundedBox>
+        <mesh geometry={lidGeometry}>
+          <primitive object={silkMaterial} attach="material" />
+        </mesh>
 
-        <RoundedBox args={[2.29, 0.032, 0.31]} radius={0.012} smoothness={2} position={[0, 0.16, 0]}>
+        <RoundedBox args={[2.32, 0.06, 0.32]} radius={0.022} smoothness={3} position={[0, 0.175, 0]}>
           <primitive object={goldMaterial} attach="material" />
         </RoundedBox>
-        <RoundedBox args={[0.31, 0.032, 2.29]} radius={0.012} smoothness={2} position={[0, 0.16, 0]}>
+        <RoundedBox args={[0.32, 0.06, 2.32]} radius={0.022} smoothness={3} position={[0, 0.175, 0]}>
           <primitive object={goldMaterial} attach="material" />
         </RoundedBox>
 
-        {[1.145, -1.145].map((z) => (
+        {[1.155, -1.155].map((z) => (
           <RoundedBox
             key={`lid-z-${z}`}
-            args={[0.31, 0.32, 0.035]}
-            radius={0.012}
-            smoothness={2}
+            args={[0.32, 0.34, 0.07]}
+            radius={0.022}
+            smoothness={3}
             position={[0, 0, z]}
           >
             <primitive object={goldMaterial} attach="material" />
           </RoundedBox>
         ))}
-        {[1.145, -1.145].map((x) => (
+        {[1.155, -1.155].map((x) => (
           <RoundedBox
             key={`lid-x-${x}`}
-            args={[0.035, 0.32, 0.31]}
-            radius={0.012}
-            smoothness={2}
+            args={[0.07, 0.34, 0.32]}
+            radius={0.022}
+            smoothness={3}
             position={[x, 0, 0]}
           >
             <primitive object={goldMaterial} attach="material" />
@@ -518,14 +617,31 @@ function GiftBox({
   );
 }
 
+function FloatingBox({ children }: { children: ReactNode }) {
+  const groupRef = useRef<THREE.Group>(null);
+
+  useFrame(({ clock }) => {
+    if (!groupRef.current) return;
+    const time = clock.elapsedTime;
+    groupRef.current.position.y = -0.16 + Math.sin(time * 0.85) * 0.055;
+    groupRef.current.rotation.z = Math.sin(time * 0.52) * 0.022;
+    groupRef.current.rotation.x = Math.cos(time * 0.42) * 0.018;
+  });
+
+  return <group ref={groupRef}>{children}</group>;
+}
+
 function OrbitalRings() {
   const first = useRef<THREE.Mesh>(null);
+  const second = useRef<THREE.Mesh>(null);
+  const third = useRef<THREE.Mesh>(null);
+
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
         uniforms: {
-          uColor: { value: new THREE.Color("#F6DFC0") },
-          uOpacity: { value: 0.18 },
+          uColor: { value: new THREE.Color("#F6D9A8") },
+          uOpacity: { value: 0.42 },
         },
         vertexShader: RING_VERTEX,
         fragmentShader: RING_FRAGMENT,
@@ -541,16 +657,23 @@ function OrbitalRings() {
   useEffect(() => () => material.dispose(), [material]);
 
   useFrame((_, delta) => {
-    if (first.current) {
-      first.current.rotation.z += delta * 0.1;
-      first.current.rotation.y += delta * 0.035;
-    }
+    if (first.current) first.current.rotation.z += delta * 0.09;
+    if (second.current) second.current.rotation.y += delta * 0.07;
+    if (third.current) third.current.rotation.x += delta * 0.055;
   });
 
   return (
-    <group position={[0, 0.1, -1.6]}>
+    <group position={[0, 0.18, 0]}>
       <mesh ref={first} rotation={[1.25, 0.15, 0.3]}>
-        <torusGeometry args={[2.2, 0.018, 6, 144]} />
+        <torusGeometry args={[2.38, 0.013, 8, 160]} />
+        <primitive object={material} attach="material" />
+      </mesh>
+      <mesh ref={second} rotation={[0.55, 1.05, -0.35]}>
+        <torusGeometry args={[2.62, 0.011, 8, 160]} />
+        <primitive object={material} attach="material" />
+      </mesh>
+      <mesh ref={third} rotation={[1.7, -0.55, 0.95]}>
+        <torusGeometry args={[2.86, 0.009, 8, 160]} />
         <primitive object={material} attach="material" />
       </mesh>
     </group>
@@ -560,7 +683,7 @@ function OrbitalRings() {
 function SpiralSparks() {
   const pointsRef = useRef<THREE.Points>(null);
   const isMobile = window.innerWidth < 768;
-  const count = isMobile ? 130 : 190;
+  const count = isMobile ? 90 : 120;
 
   const geometry = useMemo(() => {
     const random = seededRandom(8841);
@@ -617,19 +740,19 @@ function SpiralSparks() {
 function FloatingRibbons() {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const isMobile = window.innerWidth < 768;
-  const count = isMobile ? 8 : 11;
+  const count = isMobile ? 13 : 15;
 
   const ribbonMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         color: new THREE.Color("#E8C382"),
-        metalness: 0.1,
-        roughness: 0.52,
-        emissive: new THREE.Color("#7A4E16"),
-        emissiveIntensity: 0.16,
-        envMapIntensity: 0.45,
+        metalness: 0.55,
+        roughness: 0.3,
+        emissive: new THREE.Color("#8A5A1E"),
+        emissiveIntensity: 0.2,
+        envMapIntensity: 0.9,
         transparent: true,
-        opacity: 0.36,
+        opacity: 0.58,
         depthWrite: false,
         side: THREE.DoubleSide,
       }),
@@ -639,12 +762,12 @@ function FloatingRibbons() {
   useEffect(() => () => ribbonMaterial.dispose(), [ribbonMaterial]);
 
   const geometry = useMemo(() => {
-    const ribbon = new THREE.PlaneGeometry(0.045, 0.44, 1, 8);
+    const ribbon = new THREE.PlaneGeometry(0.06, 0.5, 1, 8);
     const position = ribbon.attributes.position;
     for (let index = 0; index < position.count; index += 1) {
       const y = position.getY(index);
-      position.setZ(index, Math.sin((y + 0.22) * 3.6) * 0.022);
-      position.setX(index, position.getX(index) + Math.sin(y * 4.6) * 0.008);
+      position.setZ(index, Math.sin((y + 0.25) * 3.6) * 0.026);
+      position.setX(index, position.getX(index) + Math.sin(y * 4.6) * 0.01);
     }
     position.needsUpdate = true;
     ribbon.computeVertexNormals();
@@ -655,14 +778,14 @@ function FloatingRibbons() {
     const random = seededRandom(5521);
     return Array.from({ length: count }, () => {
       const angle = random() * Math.PI * 2;
-      const radius = 2.0 + random() * 1.15;
+      const radius = 1.9 + random() * 1.15;
       return {
         x: Math.cos(angle) * radius,
         y: -1.1 + random() * 2.9,
         z: Math.sin(angle) * radius,
         phase: random() * Math.PI * 2,
         speed: 0.25 + random() * 0.35,
-        scale: 0.72 + random() * 0.38,
+        scale: 0.72 + random() * 0.4,
         tilt: (random() - 0.5) * 0.7,
       };
     });
@@ -709,6 +832,61 @@ function FloatingRibbons() {
   );
 }
 
+function Halo() {
+  const texture = useMemo(() => makeHaloTexture(), []);
+  useEffect(() => () => texture?.dispose(), [texture]);
+
+  return (
+    <sprite position={[0, 0.16, -1.7]} scale={[3.5, 3.0, 1]}>
+      <spriteMaterial
+        map={texture ?? undefined}
+        transparent
+        opacity={0.7}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        toneMapped={false}
+      />
+    </sprite>
+  );
+}
+
+function BokehField() {
+  return (
+    <>
+      <Sparkles
+        count={10}
+        scale={[7, 4.4, 1.4]}
+        position={[0, 0.6, -2.5]}
+        size={13}
+        speed={0.12}
+        opacity={0.34}
+        color="#FFD9A0"
+        noise={0.7}
+      />
+      <Sparkles
+        count={10}
+        scale={[6.4, 4.8, 1.2]}
+        position={[0, 0.2, -2.2]}
+        size={10}
+        speed={0.1}
+        opacity={0.28}
+        color="#FFF6E6"
+        noise={0.6}
+      />
+      <Sparkles
+        count={10}
+        scale={[7.4, 4.2, 1.6]}
+        position={[0, 0.9, -2.8]}
+        size={12}
+        speed={0.14}
+        opacity={0.26}
+        color="#CDBBF0"
+        noise={0.8}
+      />
+    </>
+  );
+}
+
 function FloorShadow() {
   const texture = useMemo(() => makeShadowTexture(), []);
   useEffect(() => () => texture?.dispose(), [texture]);
@@ -716,7 +894,7 @@ function FloorShadow() {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.04, 0]}>
       <planeGeometry args={[3.6, 3.6]} />
-      <meshBasicMaterial map={texture ?? undefined} transparent depthWrite={false} opacity={0.5} />
+      <meshBasicMaterial map={texture ?? undefined} transparent depthWrite={false} opacity={0.45} />
     </mesh>
   );
 }
@@ -736,13 +914,15 @@ function ReadySignal({ onReady }: { onReady?: () => void }) {
 export function GiftBoxScene({ opening, onReady, onFail }: GiftBoxSceneProps) {
   const goldMaterial = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
-        color: new THREE.Color("#D6A044"),
-        metalness: 0.35,
-        roughness: 0.34,
-        emissive: new THREE.Color("#7A4E16"),
-        emissiveIntensity: 0.18,
-        envMapIntensity: 0.7,
+      new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color("#E8C382"),
+        metalness: 0.6,
+        roughness: 0.25,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.2,
+        emissive: new THREE.Color("#8A5A1E"),
+        emissiveIntensity: 0.22,
+        envMapIntensity: 1.4,
         side: THREE.DoubleSide,
       }),
     [],
@@ -750,9 +930,12 @@ export function GiftBoxScene({ opening, onReady, onFail }: GiftBoxSceneProps) {
 
   useEffect(() => () => goldMaterial.dispose(), [goldMaterial]);
 
+  const isMobile = window.innerWidth < 768;
+
   return (
     <Canvas
       dpr={[1, 2]}
+      frameloop="always"
       camera={{ position: [0, 1.15, 6.2], fov: 40, near: 0.1, far: 30 }}
       gl={{
         antialias: false,
@@ -764,7 +947,7 @@ export function GiftBoxScene({ opening, onReady, onFail }: GiftBoxSceneProps) {
       style={{ pointerEvents: "none" }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 0.9;
+        gl.toneMappingExposure = 0.75;
         gl.outputColorSpace = THREE.SRGBColorSpace;
         gl.setClearColor(0x000000, 0);
 
@@ -780,37 +963,60 @@ export function GiftBoxScene({ opening, onReady, onFail }: GiftBoxSceneProps) {
     >
       <AdaptiveDpr pixelated={false} />
       <SceneEnvironment />
-      <ambientLight intensity={0.22} color="#FFF3E2" />
-      <hemisphereLight args={["#FFF5E6", "#B7A7C9", 0.15]} />
-      <directionalLight position={[4, 6, 3]} intensity={1} color="#FFE8C8" />
+      <ambientLight intensity={0.06} color="#FFF3E2" />
+      <hemisphereLight args={["#FFF5E6", "#B7A7C9", 0.06]} />
+      <directionalLight position={[4, 6, 3]} intensity={0.2} color="#FFE8C8" />
       <pointLight
-        position={[2.1, 1.9, 2.7]}
-        intensity={4}
+        position={[1.5, 1.3, 2.1]}
+        intensity={2.5}
         distance={9}
         decay={2}
         color="#FFD28E"
       />
       <pointLight
-        position={[-2.4, 0.7, 1.4]}
-        intensity={1.8}
-        distance={8}
+        position={[0, 1.5, 0.6]}
+        intensity={1}
+        distance={6}
         decay={2}
-        color="#E3D2FF"
+        color="#FFD28E"
       />
+      <pointLight
+        position={[-2.4, 0.8, -2.1]}
+        intensity={0.6}
+        distance={9}
+        decay={2}
+        color="#CBB8F0"
+      />
+      <directionalLight position={[-3.6, 2.6, -2.2]} intensity={0.35} color="#FFC98A" />
+
+      <Halo />
+      <BokehField />
 
       <group rotation={[0.25, -0.65, 0.08]} position={[0, -0.16, 0]}>
-        <GiftBox opening={opening} goldMaterial={goldMaterial} />
+        <FloatingBox>
+          <GiftBox opening={opening} goldMaterial={goldMaterial} />
+        </FloatingBox>
         <OrbitalRings />
         <SpiralSparks />
         <Sparkles
-          count={window.innerWidth < 768 ? 72 : 110}
-          scale={[2.4, 1.5, 2.4]}
-          position={[0, 1.14, 0]}
-          size={2.6}
-          speed={0.35}
-          opacity={0.85}
+          count={isMobile ? 160 : 190}
+          scale={[2.3, 1.9, 2.3]}
+          position={[0, 1.08, 0]}
+          size={3.4}
+          speed={0.38}
+          opacity={0.9}
           color="#FFE2A8"
-          noise={0.4}
+          noise={0.45}
+        />
+        <Sparkles
+          count={isMobile ? 140 : 170}
+          scale={[3.5, 2.7, 3.5]}
+          position={[0, 0.1, 0]}
+          size={1.9}
+          speed={0.24}
+          opacity={0.8}
+          color="#FFEFC8"
+          noise={0.6}
         />
         <FloatingRibbons />
       </group>
@@ -818,6 +1024,16 @@ export function GiftBoxScene({ opening, onReady, onFail }: GiftBoxSceneProps) {
       <FloorShadow />
 
       <ReadySignal onReady={onReady} />
+
+      <EffectComposer multisampling={0}>
+        <Bloom
+          luminanceThreshold={0.8}
+          luminanceSmoothing={0.2}
+          intensity={1.4}
+          mipmapBlur
+          radius={0.45}
+        />
+      </EffectComposer>
     </Canvas>
   );
 }

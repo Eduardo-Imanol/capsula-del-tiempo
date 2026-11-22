@@ -118,8 +118,9 @@ export function GiftBoxStage({ onOpen }: { onOpen: () => void }) {
 
   return (
     <section className="atmosphere-gift relative isolate flex min-h-[100dvh] flex-col overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(58%_36%_at_50%_44%,rgba(245,213,184,0.72)_0%,rgba(245,213,184,0.2)_52%,transparent_72%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(58%_36%_at_50%_44%,rgba(245,213,184,0.82)_0%,rgba(245,213,184,0.26)_52%,transparent_72%)]" />
       <ParticleBackground />
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(120%_100%_at_50%_45%,transparent_52%,rgba(90,72,102,0.16)_100%)]" />
 
       <div className="shell relative z-10 flex min-h-[100dvh] flex-col px-6 pb-[max(1.4rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
         <header className="flex flex-col items-center text-center">
@@ -165,9 +166,16 @@ export function GiftBoxStage({ onOpen }: { onOpen: () => void }) {
 
               {show3D && (
                 <div
-                  className={`absolute inset-0 transition-opacity duration-700 [filter:drop-shadow(0_16px_30px_rgba(255,205,140,0.3))] ${
+                  className={`absolute inset-0 transition-opacity duration-700 ${
                     sceneReady ? "opacity-100" : "opacity-0"
                   }`}
+                  style={{
+                    maskImage:
+                      "linear-gradient(to right, transparent 0%, #000 4%, #000 96%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%)",
+                    WebkitMaskImage:
+                      "linear-gradient(to right, transparent 0%, #000 4%, #000 96%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%)",
+                    maskComposite: "intersect",
+                  }}
                 >
                   <SceneBoundary
                     onError={() => {
