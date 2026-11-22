@@ -49,11 +49,10 @@ export function FinalLetterStage({ onReplay }: { onReplay: () => void }) {
   };
 
   return (
-    <section className="relative isolate min-h-[100dvh] overflow-x-hidden bg-[radial-gradient(130%_90%_at_50%_-8%,#6d4a2e_0%,#543a26_30%,#3b2a1d_62%,#251911_100%)]">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[42%] bg-[radial-gradient(75%_60%_at_50%_0%,rgba(216,180,160,0.34),transparent_74%)]" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-[radial-gradient(80%_70%_at_50%_100%,rgba(15,9,6,0.5),transparent_70%)]" />
+    <section className="atmosphere-night relative isolate min-h-[100dvh] overflow-x-hidden">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[42%] bg-[radial-gradient(75%_60%_at_50%_0%,rgba(216,180,160,0.26),transparent_74%)]" />
       <div className="pointer-events-none absolute left-1/2 top-[26%] h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(243,217,139,0.14),transparent_66%)]" />
-      <ParticleBackground fallingStars />
+      <ParticleBackground tone="dark" fallingStars />
 
       <div className="shell relative z-10 px-4 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.4rem))] pt-[max(2rem,calc(env(safe-area-inset-top)+1.2rem))]">
         <motion.div

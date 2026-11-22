@@ -25,11 +25,9 @@ export function TimelineStage({ onBack, onContinue }: TimelineStageProps) {
   });
 
   return (
-    <section className="relative isolate min-h-[100dvh] overflow-x-hidden bg-[linear-gradient(180deg,#fffaf1_0%,#fbf1e1_18%,#f6e8d3_46%,#f1dfc4_74%,#f7ecdb_100%)]">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[38%] bg-[radial-gradient(90%_70%_at_50%_0%,rgba(255,248,229,0.95),rgba(245,230,211,0))]" />
-      <div className="pointer-events-none absolute -left-24 top-[42%] h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(216,180,160,0.28),transparent_68%)]" />
-      <div className="pointer-events-none absolute -right-20 top-[68%] h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(243,217,139,0.24),transparent_70%)]" />
-      <ParticleBackground fallingStars />
+    <section className="atmosphere-timeline relative isolate min-h-[100dvh] overflow-x-hidden">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[38%] bg-[radial-gradient(90%_70%_at_50%_0%,rgba(255,248,235,0.72),rgba(245,230,211,0))]" />
+      <ParticleBackground tone="light" fallingStars />
 
       <header className="fixed inset-x-0 top-0 z-30 flex justify-center px-3">
         <div className="w-full max-w-[406px] rounded-b-[26px] border border-t-0 border-[#e6d0b2]/80 bg-[linear-gradient(180deg,#fffbf4_0%,#fbf2e4_62%,#f7ebd8_100%)] px-3 pb-3 pt-[max(0.6rem,env(safe-area-inset-top))] shadow-[0_18px_40px_-26px_rgba(74,53,37,0.55)]">

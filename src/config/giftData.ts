@@ -20,11 +20,9 @@ export type GiftData = {
   eventDate: string;
   youtubeVideoId: string;
   intro: {
-    kicker: string;
-    title: string;
-    subtitle: string;
+    titleLead: string;
+    titleAccent: string;
     cta: string;
-    hint: string;
     openLabel: string;
     micTitle: string;
     micBody: string;
@@ -103,11 +101,9 @@ export const giftData: GiftData = {
   youtubeVideoId: "qu4Tw7ocewc",
 
   intro: {
-    kicker: "Cápsula del tiempo",
-    title: "Tienes un recuerdo especial",
-    subtitle: "Para Valentina, con todo mi amor.",
+    titleLead: "Tienes un recuerdo",
+    titleAccent: "especial",
     cta: "Toca para abrir",
-    hint: "Un pequeño universo hecho de nosotras",
     openLabel: "Abrir la caja de regalo",
     micTitle: "Habilita el micrófono",
     micBody: "Se utilizará más tarde.",

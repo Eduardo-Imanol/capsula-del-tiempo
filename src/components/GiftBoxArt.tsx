@@ -6,26 +6,26 @@ export function GiftBoxArt({ opening }: { opening: boolean }) {
   return (
     <svg
       viewBox="0 0 320 340"
-      className="h-auto w-full select-none"
+      className="h-full w-full select-none"
       aria-hidden
       focusable="false"
     >
       <defs>
         <linearGradient id="gift-silk" x1="0" y1="0" x2="0.9" y2="1">
-          <stop offset="0" stopColor="#FFFBF2" />
-          <stop offset="0.38" stopColor="#FAEBD5" />
-          <stop offset="0.72" stopColor="#F1D9BA" />
-          <stop offset="1" stopColor="#E2C29C" />
+          <stop offset="0" stopColor="#FFF9F2" />
+          <stop offset="0.38" stopColor="#F8E9D9" />
+          <stop offset="0.72" stopColor="#F1DCC8" />
+          <stop offset="1" stopColor="#E4C9B5" />
         </linearGradient>
         <linearGradient id="gift-shade" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#B58E66" stopOpacity="0" />
           <stop offset="1" stopColor="#8F6A45" stopOpacity="0.42" />
         </linearGradient>
         <linearGradient id="gift-lid" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFFDF8" />
-          <stop offset="0.4" stopColor="#FAEEDC" />
-          <stop offset="0.78" stopColor="#EED7B8" />
-          <stop offset="1" stopColor="#DFC09B" />
+          <stop offset="0" stopColor="#FFFBF6" />
+          <stop offset="0.4" stopColor="#F9EBDD" />
+          <stop offset="0.78" stopColor="#F1DCC8" />
+          <stop offset="1" stopColor="#E3C7B2" />
         </linearGradient>
         <linearGradient id="gift-under-lid" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#7F5D3C" stopOpacity="0.34" />
@@ -33,16 +33,16 @@ export function GiftBoxArt({ opening }: { opening: boolean }) {
         </linearGradient>
         <linearGradient id="gift-gold" x1="0" y1="0" x2="1" y2="0.2">
           <stop offset="0" stopColor="#9C6F35" />
-          <stop offset="0.22" stopColor="#E0BC74" />
-          <stop offset="0.45" stopColor="#F8E7B2" />
-          <stop offset="0.66" stopColor="#E5C158" />
+          <stop offset="0.22" stopColor="#E8C382" />
+          <stop offset="0.45" stopColor="#FFF0C8" />
+          <stop offset="0.66" stopColor="#E8C382" />
           <stop offset="0.86" stopColor="#C19450" />
           <stop offset="1" stopColor="#8A5F2B" />
         </linearGradient>
         <linearGradient id="gift-gold-bow" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#F9EDC4" />
-          <stop offset="0.3" stopColor="#EDCF87" />
-          <stop offset="0.6" stopColor="#D9AE5D" />
+          <stop offset="0" stopColor="#FBF0CF" />
+          <stop offset="0.3" stopColor="#EED9A4" />
+          <stop offset="0.6" stopColor="#DDBB78" />
           <stop offset="1" stopColor="#A97A3F" />
         </linearGradient>
         <linearGradient id="gift-gold-deep" x1="0" y1="0" x2="1" y2="1">
@@ -51,14 +51,14 @@ export function GiftBoxArt({ opening }: { opening: boolean }) {
           <stop offset="1" stopColor="#8D6230" />
         </linearGradient>
         <radialGradient id="gift-aura" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#F7E2A8" stopOpacity="0.5" />
-          <stop offset="0.55" stopColor="#EFD49A" stopOpacity="0.2" />
-          <stop offset="1" stopColor="#EFD49A" stopOpacity="0" />
+          <stop offset="0" stopColor="#F5D5B8" stopOpacity="0.55" />
+          <stop offset="0.55" stopColor="#C8BFE0" stopOpacity="0.18" />
+          <stop offset="1" stopColor="#C8BFE0" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="gift-floor" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#6B4A2F" stopOpacity="0.32" />
-          <stop offset="0.6" stopColor="#7A5836" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#7A5836" stopOpacity="0" />
+          <stop offset="0" stopColor="#5E4A58" stopOpacity="0.28" />
+          <stop offset="0.6" stopColor="#6B5A6B" stopOpacity="0.14" />
+          <stop offset="1" stopColor="#6B5A6B" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="gift-flash" cx="50%" cy="50%" r="50%">
           <stop offset="0" stopColor="#FFFDF3" stopOpacity="0.95" />

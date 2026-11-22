@@ -21,8 +21,8 @@ const preloadLetter = () => import("./stages/FinalLetterStage");
 type Phase = "gift" | "timeline" | "cake" | "letter";
 
 const themeColor: Record<Phase, string> = {
-  gift: "#f3e6d0",
-  timeline: "#f7ecdb",
+  gift: "#eadfd5",
+  timeline: "#f5eade",
   cake: "#2c1e16",
   letter: "#2c1e16",
 };
@@ -69,7 +69,7 @@ export default function App() {
 
   return (
     <MusicProvider>
-      <div className="min-h-[100dvh] overflow-x-hidden bg-[#f7ecdc]">
+      <div className="min-h-[100dvh] overflow-x-hidden bg-[#eadfd5]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.main
             key={phase}

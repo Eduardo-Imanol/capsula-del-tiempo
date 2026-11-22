@@ -310,11 +310,10 @@ export function CakeBlowStage({ onComplete, onBack }: CakeBlowStageProps) {
   };
 
   return (
-    <section className="relative isolate flex min-h-[100dvh] flex-col overflow-x-hidden bg-[radial-gradient(125%_85%_at_50%_16%,#6e4c2f_0%,#553b27_34%,#3b291d_66%,#281b13_100%)]">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[46%] bg-[radial-gradient(80%_60%_at_50%_0%,rgba(216,180,160,0.3),transparent_72%)]" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[radial-gradient(85%_70%_at_50%_100%,rgba(20,12,8,0.55),transparent_72%)]" />
+    <section className="atmosphere-night relative isolate flex min-h-[100dvh] flex-col overflow-x-hidden">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[46%] bg-[radial-gradient(80%_60%_at_50%_0%,rgba(216,180,160,0.24),transparent_72%)]" />
       <div className="pointer-events-none absolute left-1/2 top-[42%] h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(243,217,139,0.1),transparent_65%)]" />
-      <ParticleBackground />
+      <ParticleBackground tone="dark" />
 
       <div className="shell relative z-10 flex min-h-[100dvh] flex-col px-5 pb-[max(1.4rem,env(safe-area-inset-bottom))] pt-[max(0.9rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between">
