@@ -18,7 +18,7 @@ import { useMusicActions } from "../hooks/useMusic";
 import { burstGift } from "../lib/confetti";
 
 const GiftBoxScene = lazy(() =>
-  import("../components/GiftBoxScene").then((module) => ({ default: module.GiftBoxScene })),
+  import("../components/GiftCoverScene").then((module) => ({ default: module.GiftCoverScene })),
 );
 
 class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
